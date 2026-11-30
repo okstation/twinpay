@@ -91,7 +91,7 @@ export function FxForm({ available, markup, bank, onDone }: FxProps & { onDone?:
             <li>
               <p className="text-xs text-muted-foreground">{t("lockedRate")}</p>
               <p className="font-medium tabular-nums">1 SGD = {q.applied.toFixed(4)} {target}</p>
-              <p className="text-[11px] text-muted-foreground">{target === "SGD" ? t("fastNote") : `−${(markup * 100).toFixed(1)}% · ${q.spread.toFixed(2)} ${target}`}</p>
+              {target === "SGD" && <p className="text-[11px] text-muted-foreground">{t("fastNote")}</p>}
             </li>
             <li><p className="text-xs text-muted-foreground">{t("toAccount")}</p><p className="font-medium tabular-nums">{bank.bank_name} {bank.account_no}</p></li>
           </ol>

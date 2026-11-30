@@ -76,7 +76,6 @@ export function ProfilePage() {
               <p className="text-sm font-medium text-foreground">{f.channel_code}</p>
               <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{(f.merchant_fee_rate * 100).toFixed(2)}%</p>
               <p className="mt-1 text-xs text-muted-foreground tabular-nums">{t("serviceFee")} +{(f.service_fee_rate * 100).toFixed(2)}% · {t("fixedServiceFee")} {f.fixed_fee.toFixed(2)} ({t("txCurrencyUnit")})</p>
-              <p className="mt-1 text-xs text-muted-foreground tabular-nums">{t("fxSpreadLabel")} {(f.fx_markup_rate * 100).toFixed(2)}%</p>
             </div>
           ))}
         </div>
