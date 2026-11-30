@@ -186,6 +186,7 @@ const dict = {
   rfSubmitted: { "zh-Hans": "退款申请已提交，处理中", en: "Refund submitted, processing" },
   rfSubmitFail: { "zh-Hans": "退款提交失败，请重试", en: "Refund failed, please retry" },
   rfNothingLeft: { "zh-Hans": "该订单已无可退金额", en: "Nothing left to refund" },
+  navApi: { "zh-Hans": "API 密钥与配置", en: "API keys & settings" },
   navRefunds: { "zh-Hans": "退款查询", en: "Refunds" },
   rfTotalCount: { "zh-Hans": "退款总笔数", en: "Total refunds" },
   rfTotalAmt: { "zh-Hans": "累计退款金额", en: "Total refunded" },
