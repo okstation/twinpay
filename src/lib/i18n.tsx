@@ -135,7 +135,7 @@ const dict = {
   navDashboard: { "zh-Hans": "工作台总览", en: "Dashboard" },
   navTx: { "zh-Hans": "交易与分账明细", en: "Transactions" },
   navPayout: { "zh-Hans": "提现与汇兑中心", en: "Payouts & FX" },
-  navProfile: { "zh-Hans": "商户信息与银行账户", en: "Profile & bank" },
+  navProfile: { "zh-Hans": "商户信息", en: "Merchant profile" },
   navOutlets: { "zh-Hans": "门店与 POS 终端", en: "Outlets & terminals" },
   availableSgd: { "zh-Hans": "可提现余额", en: "Available to withdraw" },
   pendingShort: { "zh-Hans": "T+0 在途未清算", en: "T+0 in transit" },
@@ -177,6 +177,9 @@ const dict = {
   domain: { "zh-Hans": "线上收单域名", en: "Online domain" },
   outletAdded: { "zh-Hans": "门店终端已绑定", en: "Outlet added" },
   termType: { "zh-Hans": "终端类型", en: "Terminal type" },
+  navBank: { "zh-Hans": "结算银行账户", en: "Bank accounts" },
+  payoutMethod: { "zh-Hans": "出款方式", en: "Payout method" },
+  accountDetails: { "zh-Hans": "账户详情", en: "Account details" },
 } as const;
 
 export type TKey = keyof typeof dict;

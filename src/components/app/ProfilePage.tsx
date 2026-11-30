@@ -20,10 +20,8 @@ export function ProfilePage() {
   const qc = useQueryClient();
   const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
   const m = data.merchant;
-  const bank = (m.settlement_bank ?? {}) as Bank;
   const [editPhone, setEditPhone] = useState(false);
   const [phone, setPhone] = useState(m.contact_phone.replace(/^\+65\s?/, ""));
-  const [bankOpen, setBankOpen] = useState(false);
   const refresh = () => void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] });
 
   const savePhone = useMutation({
@@ -44,7 +42,7 @@ export function ProfilePage() {
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-      <BentoCard title={t("kycInfo")} className="md:col-span-7">
+      <BentoCard title={t("kycInfo")} className="md:col-span-12">
         <div className="mb-3 flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-gradient-ink text-sm font-bold text-ink-foreground">MS</span>
           <div className="min-w-0">
@@ -72,17 +70,6 @@ export function ProfilePage() {
         </dl>
       </BentoCard>
 
-      <BentoCard title={t("bankAccounts")} className="md:col-span-5"
-        action={<Button size="sm" variant="outline" onClick={() => setBankOpen(true)}><Pencil />{t("editBank")}</Button>}>
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
-          <div className="flex items-center justify-between"><Landmark className="size-5 opacity-80" /><span className="text-xs tracking-wider opacity-60">{bank.swift}</span></div>
-          <p className="mt-6 text-lg font-semibold tracking-wider tabular-nums">{bank.account_no}</p>
-          <p className="mt-1 text-xs opacity-70">{bank.account_name}</p>
-          <p className="mt-4 text-sm font-medium">{bank.bank_name}</p>
-          <p className="text-[11px] opacity-60">{bank.payout_method}</p>
-        </div>
-      </BentoCard>
-
       <BentoCard title={t("myRates")} className="md:col-span-12">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {data.fees.map((f) => (
@@ -97,6 +84,42 @@ export function ProfilePage() {
       </BentoCard>
 
       <ApplicationForm />
+    </div>
+  );
+}
+
+export function BankPage() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const bank = (data.merchant.settlement_bank ?? {}) as Bank;
+  const [bankOpen, setBankOpen] = useState(false);
+  const refresh = () => void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] });
+  const row = (label: string, value?: string) => (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="text-right font-medium tabular-nums text-foreground">{value || "—"}</dd></div>
+  );
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+      <BentoCard title={t("bankAccounts")} className="md:col-span-6"
+        action={<Button size="sm" variant="outline" onClick={() => setBankOpen(true)}><Pencil />{t("editBank")}</Button>}>
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
+          <div className="flex items-center justify-between"><Landmark className="size-5 opacity-80" /><span className="text-xs tracking-wider opacity-60">{bank.swift}</span></div>
+          <p className="mt-6 text-lg font-semibold tracking-wider tabular-nums">{bank.account_no}</p>
+          <p className="mt-1 text-xs opacity-70">{bank.account_name}</p>
+          <p className="mt-4 text-sm font-medium">{bank.bank_name}</p>
+          <p className="text-[11px] opacity-60">{bank.payout_method}</p>
+        </div>
+      </BentoCard>
+
+      <BentoCard title={t("accountDetails")} className="md:col-span-6">
+        <dl className="divide-y divide-border">
+          {row(t("bankName"), bank.bank_name)}
+          {row(t("accountName"), bank.account_name)}
+          {row(t("accountNo"), bank.account_no)}
+          {row("SWIFT", bank.swift)}
+          {row(t("payoutMethod"), bank.payout_method)}
+        </dl>
+      </BentoCard>
       <BankDialog open={bankOpen} onOpenChange={setBankOpen} bank={bank} onSaved={refresh} />
     </div>
   );

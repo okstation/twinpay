@@ -4,7 +4,7 @@ import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type View = "merchant" | "agent";
-export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "outlets" | "merchants" | "settlement";
+export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "merchants" | "settlement";
 
 const route = getRouteApi("/");
 
@@ -14,6 +14,7 @@ const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]
     { key: "navTx", icon: Receipt, page: "transactions" },
     { key: "navPayout", icon: ArrowLeftRight, page: "payouts" },
     { key: "navProfile", icon: IdCard, page: "profile" },
+    { key: "navBank", icon: Landmark, page: "bank" },
     { key: "navOutlets", icon: Store, page: "outlets" },
   ],
   agent: [
