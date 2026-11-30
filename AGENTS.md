@@ -51,3 +51,4 @@ use the editor.
 - Normalize obsolete or cross-view dashboard pages through dashboard-navigation before rendering, keeping platform and merchant surfaces separate.
 - Email-link access uses the existing Cloud Auth identity and requires verification; login never auto-creates accounts, while registration may create them.
 - Product events fire directly in existing user-action/mutation handlers with closed, non-personal schemas; registration completion means the application was saved, not approved.
+- Bank account management uses manage_settlement_bank_account with atomic add/edit/delete and an ordered accounts list inside settlement_bank; mirror its first account at the root to preserve existing payout readers, and restrict anonymous writes to the fixed unowned demo merchant.

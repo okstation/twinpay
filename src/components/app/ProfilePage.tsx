@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { BadgeCheck, Landmark, Loader2, Pencil } from "lucide-react";
+import { BadgeCheck, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
@@ -8,11 +8,8 @@ import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BentoCard } from "./Card";
 
-type Bank = { bank_name?: string; account_name?: string; account_no?: string; swift?: string; payout_method?: string };
-const BANKS = ["DBS Bank Singapore", "OCBC Bank", "UOB"];
 
 export function ProfilePage() {
   const { t } = useI18n();
@@ -86,79 +83,4 @@ export function ProfilePage() {
   );
 }
 
-export function BankPage() {
-  const { t } = useI18n();
-  const qc = useQueryClient();
-  const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
-  const bank = (data.merchant.settlement_bank ?? {}) as Bank;
-  const [bankOpen, setBankOpen] = useState(false);
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] });
-  const row = (label: string, value?: string) => (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="text-right font-medium tabular-nums text-foreground">{value || "—"}</dd></div>
-  );
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-      <BentoCard title={t("bankAccounts")} className="md:col-span-6"
-        action={<Button size="sm" variant="outline" onClick={() => setBankOpen(true)}><Pencil />{t("editBank")}</Button>}>
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
-          <div className="flex items-center justify-between"><Landmark className="size-5 opacity-80" /><span className="text-xs tracking-wider opacity-60">{bank.swift}</span></div>
-          <p className="mt-6 text-lg font-semibold tracking-wider tabular-nums">{bank.account_no}</p>
-          <p className="mt-1 text-xs opacity-70">{bank.account_name}</p>
-          <p className="mt-4 text-sm font-medium">{bank.bank_name}</p>
-          <p className="text-[11px] opacity-60">{bank.payout_method}</p>
-        </div>
-      </BentoCard>
-
-      <BentoCard title={t("accountDetails")} className="md:col-span-6">
-        <dl className="divide-y divide-border">
-          {row(t("bankName"), bank.bank_name)}
-          {row(t("accountName"), bank.account_name)}
-          {row(t("accountNo"), bank.account_no)}
-          {row("SWIFT", bank.swift)}
-          {row(t("payoutMethod"), bank.payout_method)}
-        </dl>
-      </BentoCard>
-      <BankDialog open={bankOpen} onOpenChange={setBankOpen} bank={bank} onSaved={refresh} />
-    </div>
-  );
-}
-
-function BankDialog({ open, onOpenChange, bank, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; bank: Bank; onSaved: () => void }) {
-  const { t } = useI18n();
-  const [bankName, setBankName] = useState(bank.bank_name ?? BANKS[0] ?? "");
-  const save = useMutation({
-    mutationFn: async (f: FormData) => {
-      const { error } = await supabase.rpc("update_settlement_bank", {
-        p_merchant_code: CURRENT_MERCHANT_CODE, p_bank_name: bankName,
-        p_account_name: String(f.get("accName") ?? ""), p_account_no: String(f.get("accNo") ?? "").trim(),
-        p_swift: String(f.get("swift") ?? "").trim().toUpperCase(),
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => { onSaved(); onOpenChange(false); toast.success(t("bankSaved")); },
-    onError: () => toast.error(t("invalidInput")),
-  });
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); save.mutate(new FormData(e.currentTarget)); };
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>{t("editBank")}</DialogTitle></DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>{t("bankName")}</Label>
-            <div role="group" className="flex flex-wrap gap-1.5">
-              {BANKS.map((b) => (
-                <button type="button" key={b} onClick={() => setBankName(b)} aria-pressed={bankName === b}
-                  className={bankName === b ? "rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground" : "rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground"}>{b}</button>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1.5"><Label htmlFor="b-accName">{t("accountName")}</Label><Input id="b-accName" name="accName" required defaultValue={bank.account_name} /></div>
-          <div className="space-y-1.5"><Label htmlFor="b-accNo">{t("accountNo")}</Label><Input id="b-accNo" name="accNo" required pattern="[0-9\-]{6,24}" defaultValue={bank.account_no} /></div>
-          <div className="space-y-1.5"><Label htmlFor="b-swift">SWIFT</Label><Input id="b-swift" name="swift" defaultValue={bank.swift} placeholder="DBSSSGSG" /></div>
-          <Button type="submit" className="w-full" disabled={save.isPending}>{save.isPending && <Loader2 className="animate-spin" />}{t("save")}</Button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
+export { BankPage } from "./BankAccounts";

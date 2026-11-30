@@ -809,6 +809,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      manage_settlement_bank_account: {
+        Args: {
+          p_account_id: string
+          p_account_name?: string
+          p_account_no?: string
+          p_action: string
+          p_bank_name?: string
+          p_merchant_code: string
+          p_swift?: string
+        }
+        Returns: Json
+      }
       sandbox_create_order: {
         Args: {
           p_amount: number

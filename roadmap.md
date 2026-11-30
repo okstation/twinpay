@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Add persistent bank accounts with separate add/edit actions, confirmed deletion, and coordinated desktop account list/details; desktop save, edit, cancellation, deletion and reload readback verified.
 - [x] Open development demo pages without login or manager/subaccount setup; keep real private data protected; unsigned-in local registration and document readback verified.
 - [x] Support five files each for business proof, premises photos and bank statements; signed-in submission of 15 files, owner-page readback and mobile layout verified.
 - [x] Singapore schema + demo data, LionPay Split brand, GST split, outlet filter

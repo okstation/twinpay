@@ -3,6 +3,16 @@ import { createContext, useContext, useState, type Context, type ReactNode } fro
 export type Lang = "zh-Hans" | "en";
 
 const dict = {
+  addBankAccount: { "zh-Hans": "新增银行账户", en: "Add bank account" },
+  deleteBankAccount: { "zh-Hans": "删除银行账户", en: "Delete bank account" },
+  confirmBankDeletion: { "zh-Hans": "确认删除", en: "Confirm deletion" },
+  bankDeleteNote: { "zh-Hans": "此账户将从收款账户列表移除，已提交的开户文件和历史交易不会删除。", en: "This account will be removed. Submitted documents and past transactions remain unchanged." },
+  bankDeleteDefaultNote: { "zh-Hans": "删除后，剩余首个账户将作为默认结算账户；若无其他账户，请新增账户后再提现。", en: "The first remaining account becomes the default. If none remain, add an account before requesting a payout." },
+  bankDeleted: { "zh-Hans": "银行账户已删除", en: "Bank account deleted" },
+  bankEmpty: { "zh-Hans": "暂无银行账户", en: "No bank accounts" },
+  bankDuplicate: { "zh-Hans": "此银行账户已存在", en: "This bank account already exists" },
+  bankDefault: { "zh-Hans": "默认结算", en: "Default settlement" },
+  bankAccountList: { "zh-Hans": "银行账户", en: "Bank accounts" },
   administratorSettings: { "zh-Hans": "管理者设置", en: "Administrator settings" },
   contactDetails: { "zh-Hans": "联系方式", en: "Contact details" },
   contactName: { "zh-Hans": "联系人姓名", en: "Contact name" },
@@ -300,7 +310,7 @@ const dict = {
   cancel: { "zh-Hans": "取消", en: "Cancel" },
   phoneSaved: { "zh-Hans": "联系电话已更新", en: "Phone updated" },
   bankAccounts: { "zh-Hans": "结算银行账号", en: "Settlement bank account" },
-  editBank: { "zh-Hans": "修改 / 新增收款银行账号", en: "Change bank account" },
+  editBank: { "zh-Hans": "修改银行账户", en: "Edit bank account" },
   bankSaved: { "zh-Hans": "收款银行账号已更新", en: "Bank account updated" },
   invalidInput: { "zh-Hans": "格式不正确，请检查后重试", en: "Invalid input, please check" },
   myRates: { "zh-Hans": "我的签约费率", en: "My contracted rates" },
