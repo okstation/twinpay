@@ -22,6 +22,20 @@ const STATUS_CLS: Record<string, string> = {
   SUCCESS: "bg-success/10 text-success", PENDING_PAY: "bg-muted text-muted-foreground", REFUNDING: "bg-warning/10 text-warning",
   PARTIAL_REFUND: "bg-info/10 text-info", REFUNDED: "bg-destructive/10 text-destructive",
 };
+const DEFAULT_WIDTHS = [56, 230, 100, 110, 110, 260, 110, 190, 210, 190, 150, 140, 170];
+
+function Resizer({ i, onResize }: { i: number; onResize: (i: number, w: number) => void }) {
+  const start = (e: React.PointerEvent<HTMLSpanElement>) => {
+    e.preventDefault();
+    const th = e.currentTarget.parentElement!;
+    const x0 = e.clientX, w0 = th.getBoundingClientRect().width;
+    const move = (ev: PointerEvent) => onResize(i, w0 + ev.clientX - x0);
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.cursor = ""; };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); document.body.style.cursor = "col-resize";
+  };
+  return <span role="separator" aria-orientation="vertical" aria-label="resize" onPointerDown={start}
+    className="absolute inset-y-2 right-0 w-2 cursor-col-resize touch-none border-r-2 border-border/70 hover:border-primary" />;
+}
 const inputCls = "h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-hidden focus:ring-2 focus:ring-ring/30";
 
 export function TransactionsPage() {
@@ -34,6 +48,8 @@ export function TransactionsPage() {
   const [form, setForm] = useState({ ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, (search as Record<string, string | undefined>)[k] ?? ""])) });
   const [detail, setDetail] = useState<Order | null>(null);
   const [refundRow, setRefundRow] = useState<Row | null>(null);
+  const [widths, setWidths] = useState(DEFAULT_WIDTHS);
+  const resize = (i: number, w: number) => setWidths((ws) => ws.map((x, j) => (j === i ? Math.max(48, w) : x)));
 
   const all: Row[] = data.orders.map((o) => { const tt = refundTotals(o.id, refunds); return { ...o, ...tt, status: orderStatus(o.tx_amount, tt) }; });
   const channels = Array.from(new Set(data.orders.map((o) => o.channel_code)));
@@ -108,43 +124,43 @@ export function TransactionsPage() {
         </form>
       </BentoCard>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 min-[1760px]:grid-cols-6">
         {stats.map((s) => (
-          <BentoCard key={s.key} className="p-4">
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
-              <span className={cn("grid size-10 place-items-center rounded-xl", s.tone)}><s.icon className="size-5" /></span>
-              <div className="min-w-0"><p className="truncate text-[11px] text-muted-foreground">{t(s.key)}</p><div>{s.node}</div></div>
+          <BentoCard key={s.key} className="min-w-0 p-4">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5">
+              <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", s.tone)}><s.icon className="size-4" /></span>
+              <p className="truncate text-xs text-muted-foreground">{t(s.key)}</p>
             </div>
+            <div className="mt-3 overflow-hidden">{s.node}</div>
           </BentoCard>
         ))}
       </div>
 
       <BentoCard className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1600px] text-sm tabular-nums">
+          <table className="table-fixed text-sm tabular-nums" style={{ width: widths.reduce((a, b) => a + b, 0) }}>
+            <colgroup>{widths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
             <thead>
-              <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground [&>th]:whitespace-nowrap [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium">
-                <th>{t("txSeq")}</th><th>{t("txPlatformNo")}</th><th>{t("txOrderStatus")}</th><th className="text-right">{t("txOrderAmt")}</th>
-                <th className="text-right">{t("txRefundAmt")}</th><th>{t("txMerchantName")}</th><th>{t("txMerchantCode")}</th><th>{t("channel")}</th>
-                <th>{t("txMerchantNo")}</th><th>{t("txUpstreamNo")}</th><th>{t("txTime")}</th><th>{t("txRemark")}</th>
+              <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground [&>th]:relative [&>th]:truncate [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium">
+                <th>{t("txSeq")}<Resizer i={0} onResize={resize} /></th><th>{t("txPlatformNo")}<Resizer i={1} onResize={resize} /></th><th>{t("txOrderStatus")}<Resizer i={2} onResize={resize} /></th><th className="text-right">{t("txOrderAmt")}<Resizer i={3} onResize={resize} /></th><th className="text-right">{t("txRefundAmt")}<Resizer i={4} onResize={resize} /></th><th>{t("txMerchantName")}<Resizer i={5} onResize={resize} /></th><th>{t("txMerchantCode")}<Resizer i={6} onResize={resize} /></th><th>{t("channel")}<Resizer i={7} onResize={resize} /></th><th>{t("txMerchantNo")}<Resizer i={8} onResize={resize} /></th><th>{t("txUpstreamNo")}<Resizer i={9} onResize={resize} /></th><th>{t("txTime")}<Resizer i={10} onResize={resize} /></th><th>{t("txRemark")}<Resizer i={11} onResize={resize} /></th>
                 <th className="sticky right-0 bg-card text-center">{t("txActions")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((o, i) => (
-                <tr key={o.id} className="border-b border-border/60 hover:bg-muted/40 [&>td]:whitespace-nowrap [&>td]:px-3 [&>td]:py-3">
+                <tr key={o.id} className="border-b border-border/60 hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-3">
                   <td className="text-muted-foreground">{i + 1}</td>
                   <td className="font-medium text-foreground">{o.order_no}</td>
                   <td><span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium", STATUS_CLS[o.status])}>{t(`st${o.status}` as TKey)}</span></td>
                   <td className="text-right text-foreground">{o.tx_amount.toFixed(2)}</td>
                   <td className={cn("text-right", o.refunded + o.refunding > 0 ? "text-destructive" : "text-muted-foreground")}>{(o.refunded + o.refunding).toFixed(2)}</td>
-                  <td className="text-foreground">{data.merchant.merchant_name}</td>
+                  <td className="text-foreground" title={data.merchant.merchant_name}>{data.merchant.merchant_name}</td>
                   <td className="text-muted-foreground">{data.merchant.merchant_code}</td>
                   <td><ChannelBadge channel={o.channel_code} /></td>
-                  <td className="font-mono text-xs text-foreground">{o.merchant_order_no ?? "—"}</td>
+                  <td className="font-mono text-xs text-foreground" title={o.merchant_order_no ?? undefined}>{o.merchant_order_no ?? "—"}</td>
                   <td className="font-mono text-xs text-muted-foreground">{o.upstream_order_no ?? "—"}</td>
                   <td className="text-muted-foreground">{fmtTime(o.created_at)}</td>
-                  <td className="max-w-[160px] truncate text-muted-foreground">{o.remark ?? "—"}</td>
+                  <td className="text-muted-foreground" title={o.remark ?? undefined}>{o.remark ?? "—"}</td>
                   <td className="sticky right-0 bg-card text-center">
                     <button onClick={() => setRefundRow(o)} disabled={refundable(o.tx_amount, o) <= 0} className="mr-3 text-xs font-semibold text-destructive disabled:cursor-not-allowed disabled:opacity-40">{t("txApplyRefund")}</button>
                     <button onClick={() => setDetail(o)} className="text-xs font-semibold text-primary">{t("txDetail")}</button>
