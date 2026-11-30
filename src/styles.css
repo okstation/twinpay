@@ -106,8 +106,8 @@
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.23575 0.05088 259.41);
-  --primary-hover: oklch(0.29270 0.05883 258.60);
+  --primary: oklch(0.53 0.2 262);
+  --primary-hover: oklch(0.47 0.19 262);
   --primary-foreground: oklch(1 0 0);
   --brand: var(--primary);
   --brand-glow: var(--primary-hover);
@@ -124,7 +124,7 @@
   --ink: var(--primary);
   --ink-2: var(--primary-hover);
   --ink-foreground: var(--primary-foreground);
-  --dock: var(--primary);
+  --dock: oklch(0.5 0.17 245);
   --dock-foreground: var(--primary-foreground);
   --destructive: oklch(0.577 0.19 27.325);
   --destructive-foreground: oklch(1 0 0);
