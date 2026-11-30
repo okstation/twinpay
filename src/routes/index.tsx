@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { agentOverviewQuery, merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
-import { I18nProvider, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { TopNav } from "@/components/app/TopNav";
 import { SideNav, type View, type MerchantPage } from "@/components/app/SideNav";
 import { Dock } from "@/components/app/Dock";
@@ -42,11 +42,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => (
-    <I18nProvider>
-      <Dashboard />
-    </I18nProvider>
-  ),
+  component: Dashboard,
 });
 
 function Dashboard() {

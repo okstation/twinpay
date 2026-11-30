@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+import { UserPlus } from "lucide-react";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -21,12 +23,15 @@ export function Logo() {
 }
 
 export function TopNav({ merchantName, uen }: { merchantName: string; uen: string }) {
-  const { lang, setLang } = useI18n();
+  const { lang, setLang, t } = useI18n();
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-6">
         <Logo />
         <div className="flex items-center gap-3">
+          <Link to="/register" className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-soft hover:bg-muted sm:inline-flex">
+            <UserPlus className="size-3.5" />{t("registerEntry")}
+          </Link>
           <div role="group" aria-label="Language" className="flex rounded-full border border-border bg-card p-0.5 shadow-soft">
             {langs.map((l) => (
               <button

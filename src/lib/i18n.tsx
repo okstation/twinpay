@@ -180,6 +180,10 @@ const dict = {
   navBank: { "zh-Hans": "结算银行账户", en: "Bank accounts" },
   payoutMethod: { "zh-Hans": "出款方式", en: "Payout method" },
   accountDetails: { "zh-Hans": "账户详情", en: "Account details" },
+  registerEntry: { "zh-Hans": "新商户注册", en: "Register as merchant" },
+  registerTitle: { "zh-Hans": "开通 LionPay 新加坡收单", en: "Open a LionPay Singapore account" },
+  registerSub: { "zh-Hans": "提交公司 ACRA UEN 与收款银行信息，代理商审核通过后即分配上游子商户号并开通收款。", en: "Submit your ACRA UEN and settlement bank. Once approved, we assign an upstream sub-merchant ID and turn on payments." },
+  backToDashboard: { "zh-Hans": "返回商户后台", en: "Back to dashboard" },
 } as const;
 
 export type TKey = keyof typeof dict;

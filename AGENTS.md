@@ -34,3 +34,4 @@ use the editor.
 - Writes go through SECURITY DEFINER RPCs (`simulate_payment`, `create_withdrawal`, `submit_merchant_application`, `approve_merchant`, `update_fee_config`, `settle_t1`, `confirm_payouts`, `update_merchant_phone`, `update_settlement_bank`, `add_outlet`) that compute fees/FX server-side; tables are read-only to clients (demo stage, no sign-in yet).
 - Fee/FX/split math mirrored in `src/lib/fx.ts`, `src/lib/split.ts`, `src/lib/gst.ts` with tests in `src/test/`; keep them in sync with the SQL functions.
 - Platform fees are treated as GST-inclusive (9%) when showing net fee vs GST.
+- New-merchant registration lives on its own `/register` route (not inside the merchant dashboard); I18nProvider sits in `__root.tsx` so every route shares one language context.

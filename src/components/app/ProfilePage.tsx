@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BentoCard } from "./Card";
-import { ApplicationForm } from "./ApplicationForm";
 
 type Bank = { bank_name?: string; account_name?: string; account_no?: string; swift?: string; payout_method?: string };
 const BANKS = ["DBS Bank Singapore", "OCBC Bank", "UOB"];
@@ -83,7 +82,6 @@ export function ProfilePage() {
         <p className="mt-3 text-[11px] text-muted-foreground">{t("gstNote")}</p>
       </BentoCard>
 
-      <ApplicationForm />
     </div>
   );
 }
