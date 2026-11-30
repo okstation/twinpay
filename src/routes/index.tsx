@@ -12,12 +12,14 @@ import { MerchantDashboard } from "@/components/app/MerchantDashboard";
 import { TransactionsPage } from "@/components/app/TransactionsPage";
 import { KycPage } from "@/components/app/KycPage";
 import { AgentView } from "@/components/app/AgentView";
+import { AgentMerchants } from "@/components/app/AgentMerchants";
+import { AgentSettlement } from "@/components/app/AgentSettlement";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; outlet?: string; terminal?: string; status?: string } =>
     ({
       ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
-      ...(search["page"] === "transactions" || search["page"] === "kyc" ? { page: search["page"] } : {}),
+      ...(typeof search["page"] === "string" && ["transactions", "kyc", "merchants", "settlement"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
       ...(typeof search["outlet"] === "string" ? { outlet: search["outlet"] } : {}),
       ...(typeof search["terminal"] === "string" ? { terminal: search["terminal"] } : {}),
       ...(typeof search["status"] === "string" ? { status: search["status"] } : {}),
@@ -75,9 +77,9 @@ function Dashboard() {
         <SideNav view={view} page={page} />
         <main className="min-w-0 flex-1 px-6 pb-32 pt-6">
           <h1 className="mb-5 text-2xl font-semibold tracking-tight text-foreground">
-            {view === "agent" ? t("agentView") : t(page === "transactions" ? "transactions" : page === "kyc" ? "kycOutlets" : "overview")}
+            {view === "agent" ? t(page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(page === "transactions" ? "transactions" : page === "kyc" ? "kycOutlets" : "overview")}
           </h1>
-          {view === "agent" ? <AgentView /> : page === "transactions" ? <TransactionsPage /> : page === "kyc" ? <KycPage /> : <MerchantDashboard />}
+          {view === "agent" ? (page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "kyc" ? <KycPage /> : <MerchantDashboard />}
         </main>
       </div>
       <Dock

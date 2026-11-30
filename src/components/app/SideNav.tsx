@@ -1,10 +1,10 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { BadgeCheck, Building2, LayoutGrid, Percent, Receipt, Store, TrendingUp, type LucideIcon } from "lucide-react";
+import { Building2, Landmark, LayoutGrid, Receipt, Store, type LucideIcon } from "lucide-react";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type View = "merchant" | "agent";
-export type MerchantPage = "overview" | "transactions" | "kyc";
+export type MerchantPage = "overview" | "transactions" | "kyc" | "merchants" | "settlement";
 
 const route = getRouteApi("/");
 
@@ -15,11 +15,9 @@ const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]
     { key: "kycOutlets", icon: Store, page: "kyc" },
   ],
   agent: [
-    { key: "overview", icon: LayoutGrid },
-    { key: "merchants", icon: Building2 },
-    { key: "kyc", icon: BadgeCheck },
-    { key: "fees", icon: Percent },
-    { key: "profit", icon: TrendingUp },
+    { key: "profit", icon: LayoutGrid, page: "overview" },
+    { key: "merchantsPricing", icon: Building2, page: "merchants" },
+    { key: "settlement", icon: Landmark, page: "settlement" },
   ],
 };
 
@@ -32,13 +30,13 @@ export function SideNav({ view, page }: { view: View; page: MerchantPage }) {
         <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {t(view === "merchant" ? "merchantView" : "agentView")}
         </p>
-        {items[view].map(({ key, icon: Icon, page: p }, i) => {
-          const active = view === "merchant" ? p === page : i === 0;
+        {items[view].map(({ key, icon: Icon, page: p }) => {
+          const active = p === page;
           return (
           <button
             key={key}
             aria-current={active ? "page" : undefined}
-            onClick={() => p && navigate({ search: p === "overview" ? {} : { page: p } })}
+            onClick={() => p && navigate({ search: { ...(view === "agent" ? { view: "agent" as const } : {}), ...(p === "overview" ? {} : { page: p }) } })}
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
               active ? "bg-card text-foreground shadow-soft ring-1 ring-border" : "text-muted-foreground hover:bg-card/70 hover:text-foreground",

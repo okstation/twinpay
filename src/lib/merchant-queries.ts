@@ -28,12 +28,14 @@ export const agentOverviewQuery = () =>
   queryOptions({
     queryKey: ["agent-overview"],
     queryFn: async () => {
-      const [merchants, orders] = await Promise.all([
-        supabase.from("merchants").select("id, merchant_code, merchant_name, business_type, kyc_status"),
-        supabase.from("payment_orders").select("order_no, merchant_id, channel_code, tx_amount, tx_currency, agent_profit_amt, created_at").order("created_at", { ascending: false }),
+      const [merchants, orders, withdrawals, fees, ledgers] = await Promise.all([
+        supabase.from("merchants").select("id, merchant_code, merchant_name, uen_number, contact_phone, business_type, kyc_status, upstream_sub_mid, created_at").order("created_at", { ascending: false }),
+        supabase.from("payment_orders").select("*").order("created_at", { ascending: false }).limit(1000),
+        supabase.from("withdrawal_orders").select("*").order("created_at", { ascending: false }).limit(1000),
+        supabase.from("merchant_fee_configs").select("*"),
+        supabase.from("merchant_ledgers").select("*"),
       ]);
-      if (merchants.error) throw merchants.error;
-      if (orders.error) throw orders.error;
-      return { merchants: merchants.data, orders: orders.data };
+      for (const r of [merchants, orders, withdrawals, fees, ledgers]) if (r.error) throw r.error;
+      return { merchants: merchants.data ?? [], orders: orders.data ?? [], withdrawals: withdrawals.data ?? [], fees: fees.data ?? [], ledgers: ledgers.data ?? [] };
     },
   });

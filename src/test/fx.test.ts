@@ -22,3 +22,13 @@ describe("splitLegs", () => {
     expect(s.platform.pct).toBeCloseTo(0.3);
   });
 });
+
+import { profitProjection } from "@/lib/split";
+describe("profitProjection", () => {
+  it("2.2% cost, 2.5% rate, 0.3% FX on 100,000 SGD → 300 + 300", () => {
+    const p = profitProjection(0.022, 0.025, 0.003, 100000);
+    expect(p.spreadPct).toBeCloseTo(0.3);
+    expect(p.feeProfit).toBe(300);
+    expect(p.fxProfit).toBe(300);
+  });
+});

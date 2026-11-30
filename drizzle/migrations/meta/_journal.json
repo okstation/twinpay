@@ -22,6 +22,13 @@
       "when": 1796053004123,
       "tag": "0002_merchant_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796053359754,
+      "tag": "0003_agent_console_actions",
+      "breakpoints": true
     }
   ]
 }

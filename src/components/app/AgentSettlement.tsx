@@ -1,0 +1,64 @@
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { CalendarCheck, Landmark, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { agentOverviewQuery } from "@/lib/merchant-queries";
+import { useI18n } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
+import { BentoCard } from "./Card";
+import { Money } from "./Money";
+
+export function AgentSettlement() {
+  const { t } = useI18n();
+  const { data } = useSuspenseQuery(agentOverviewQuery());
+  const qc = useQueryClient();
+  const names = new Map(data.merchants.map((m) => [m.id, m.merchant_name]));
+  const pending = data.orders.filter((o) => o.settlement_status === "PENDING");
+  const processing = data.withdrawals.filter((w) => w.status === "PROCESSING");
+  const done = (msg: string) => () => {
+    void qc.invalidateQueries({ queryKey: ["agent-overview"] });
+    void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] });
+    toast.success(msg);
+  };
+  const t1 = useMutation({
+    mutationFn: async () => { const { error } = await supabase.rpc("settle_t1"); if (error) throw error; },
+    onSuccess: done(t("t1Done")), onError: () => toast.error("Failed"),
+  });
+  const payout = useMutation({
+    mutationFn: async () => { const { error } = await supabase.rpc("confirm_payouts"); if (error) throw error; },
+    onSuccess: done(t("payoutDone")), onError: () => toast.error("Failed"),
+  });
+
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <BentoCard className="flex flex-col">
+        <span className="grid size-11 place-items-center rounded-2xl bg-warning/10 text-warning"><CalendarCheck className="size-5" /></span>
+        <h2 className="mt-4 text-lg font-semibold text-foreground">{t("t1Title")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("t1Desc")}: <b className="tabular-nums text-foreground">{pending.length}</b> {t("orders")}</p>
+        <div className="mt-4"><Money value={pending.reduce((s, o) => s + o.tx_amount, 0)} currency="SGD" /></div>
+        <ul className="mt-4 flex-1 space-y-1 text-xs tabular-nums text-muted-foreground">
+          {pending.slice(0, 6).map((o) => <li key={o.id} className="flex justify-between gap-2"><span className="truncate">{o.order_no} · {names.get(o.merchant_id ?? "")}</span><span>{o.merchant_net_amt.toFixed(2)}</span></li>)}
+        </ul>
+        <Button size="lg" className="mt-6" onClick={() => t1.mutate()} disabled={!pending.length || t1.isPending}>
+          {t1.isPending && <Loader2 className="animate-spin" />}{pending.length ? t("runT1") : t("nothing")}
+        </Button>
+      </BentoCard>
+      <BentoCard className="flex flex-col">
+        <span className="grid size-11 place-items-center rounded-2xl bg-info/10 text-info"><Landmark className="size-5" /></span>
+        <h2 className="mt-4 text-lg font-semibold text-foreground">{t("payoutTitle")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("processing")}: <b className="tabular-nums text-foreground">{processing.length}</b></p>
+        <ul className="mt-4 flex-1 divide-y divide-border">
+          {processing.map((w) => (
+            <li key={w.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 py-2 text-xs tabular-nums">
+              <span className="min-w-0"><span className="block truncate font-medium text-foreground">{w.withdrawal_no}</span><span className="block truncate text-muted-foreground">{names.get(w.merchant_id ?? "")}</span></span>
+              <span className="text-right"><span className="block font-semibold text-foreground">{w.target_payout_amt.toFixed(2)} {w.target_currency}</span><span className="block text-muted-foreground">−{w.source_amount.toFixed(2)} SGD</span></span>
+            </li>
+          ))}
+        </ul>
+        <Button size="lg" className="mt-6" onClick={() => payout.mutate()} disabled={!processing.length || payout.isPending}>
+          {payout.isPending && <Loader2 className="animate-spin" />}{processing.length ? t("runPayout") : t("nothing")}
+        </Button>
+      </BentoCard>
+    </div>
+  );
+}

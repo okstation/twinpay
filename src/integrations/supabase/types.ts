@@ -267,6 +267,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_merchant: { Args: { p_merchant_id: string }; Returns: string }
+      confirm_payouts: { Args: never; Returns: number }
       create_withdrawal: {
         Args: {
           p_merchant_code: string
@@ -295,6 +297,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      settle_t1: { Args: never; Returns: number }
       simulate_payment: {
         Args: {
           p_amount?: number
@@ -337,6 +340,16 @@ export type Database = {
           p_uen: string
         }
         Returns: string
+      }
+      update_fee_config: {
+        Args: {
+          p_channel: string
+          p_fx: number
+          p_merchant: number
+          p_merchant_id: string
+          p_upstream: number
+        }
+        Returns: undefined
       }
     }
     Enums: {

@@ -16,3 +16,13 @@ export function toCsv(rows: (string | number)[][]) {
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }).join(",")).join("\n");
 }
+
+/** Agent monthly profit estimate from the rate spread and FX markup on a given monthly volume. */
+export function profitProjection(upstreamRate: number, merchantRate: number, fxRate: number, monthlyVolume: number) {
+  const spread = merchantRate - upstreamRate;
+  return {
+    spreadPct: spread * 100,
+    feeProfit: Math.round(monthlyVolume * spread * 100) / 100,
+    fxProfit: Math.round(monthlyVolume * fxRate * 100) / 100,
+  };
+}
