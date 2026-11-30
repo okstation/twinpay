@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Replace floating/centered sidebar with integrated edge-aligned desktop navigation; merchant/platform menu clicks and active states verified at 1975×1275 and 1440×900, six navigation regression tests passed.
 - [x] Restyle desktop sidebar with vertically balanced business groups, clearer active states and existing fund-flow disclosure; merchant/platform navigation verified at 1975×1275, seven regression tests passed.
 - [x] Add persistent bank accounts with separate add/edit actions, confirmed deletion, and coordinated desktop account list/details; desktop save, edit, cancellation, deletion and reload readback verified.
 - [x] Open development demo pages without login or manager/subaccount setup; keep real private data protected; unsigned-in local registration and document readback verified.
