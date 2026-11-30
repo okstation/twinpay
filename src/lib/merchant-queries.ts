@@ -10,15 +10,17 @@ export const merchantDashboardQuery = (code: string) =>
       const { data: merchant, error } = await supabase
         .from("merchants").select("*").eq("merchant_code", code).single();
       if (error) throw error;
-      const [ledgers, orders, fees] = await Promise.all([
+      const [ledgers, orders, fees, withdrawals] = await Promise.all([
         supabase.from("merchant_ledgers").select("*").eq("merchant_id", merchant.id).order("currency", { ascending: false }),
-        supabase.from("payment_orders").select("*").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(20),
+        supabase.from("payment_orders").select("*").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(500),
         supabase.from("merchant_fee_configs").select("*").eq("merchant_id", merchant.id),
+        supabase.from("withdrawal_orders").select("*").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(5),
       ]);
       if (ledgers.error) throw ledgers.error;
       if (orders.error) throw orders.error;
       if (fees.error) throw fees.error;
-      return { merchant, ledgers: ledgers.data, orders: orders.data, fees: fees.data };
+      if (withdrawals.error) throw withdrawals.error;
+      return { merchant, ledgers: ledgers.data, orders: orders.data, fees: fees.data, withdrawals: withdrawals.data };
     },
   });
 

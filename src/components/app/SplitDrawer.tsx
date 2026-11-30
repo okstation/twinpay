@@ -1,0 +1,66 @@
+import { ArrowRight, Building2, Landmark, Store } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useI18n } from "@/lib/i18n";
+import { splitLegs } from "@/lib/split";
+import { splitGst } from "@/lib/gst";
+import { Money } from "./Money";
+import { StatusBadge, type Order } from "./shared";
+
+export function SplitDrawer({ order, onClose }: { order: Order | null; onClose: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Sheet open={!!order} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        {order && <Body order={order} t={t} />}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Body({ order: o, t }: { order: Order; t: ReturnType<typeof useI18n>["t"] }) {
+  const s = splitLegs(o);
+  const g = splitGst(o.merchant_fee_amt);
+  const legs = [
+    { key: "net", label: t("netToMerchant"), icon: Store, leg: s.net, bar: "bg-success" },
+    { key: "up", label: t("upstreamFee"), icon: Landmark, leg: s.upstream, bar: "bg-info" },
+    { key: "pf", label: t("platformFee"), icon: Building2, leg: s.platform, bar: "bg-warning" },
+  ];
+  return (
+    <>
+      <SheetHeader>
+        <SheetTitle>{t("splitDetail")}</SheetTitle>
+        <SheetDescription className="tabular-nums">{o.order_no} · {o.outlet_name} · {o.terminal_id}</SheetDescription>
+      </SheetHeader>
+      <div className="space-y-5 px-4 pb-6">
+        <div className="rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
+          <p className="mb-1 text-xs text-ink-foreground/60">{t("grossTotal")} · {o.channel_code}</p>
+          <Money value={o.tx_amount} currency={o.tx_currency} inverse />
+          <div className="mt-3"><StatusBadge status={o.settlement_status} /></div>
+        </div>
+        <div>
+          <div className="flex h-3 overflow-hidden rounded-full bg-muted">
+            {legs.map((l) => <div key={l.key} className={l.bar} style={{ width: `${Math.max(l.leg.pct, 1.5)}%` }} />)}
+          </div>
+        </div>
+        <ul className="space-y-2">
+          {legs.map((l) => (
+            <li key={l.key} className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-3">
+              <ArrowRight className="size-3.5 text-muted-foreground" />
+              <span className="grid size-8 place-items-center rounded-lg bg-muted"><l.icon className="size-4 text-muted-foreground" /></span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-foreground">{l.label}</p>
+                <p className="text-xs tabular-nums text-muted-foreground">{l.leg.pct.toFixed(1)}%</p>
+              </div>
+              <Money value={l.leg.amount} currency={o.tx_currency} size="sm" />
+            </li>
+          ))}
+        </ul>
+        <div className="rounded-xl bg-muted p-4 text-xs text-muted-foreground tabular-nums space-y-1">
+          <p className="flex justify-between"><span>{t("fee")} ({(o.snap_merchant_rate * 100).toFixed(2)}%)</span><span>{o.merchant_fee_amt.toFixed(2)} {o.tx_currency}</span></p>
+          <p className="flex justify-between"><span>{t("feeNet")}</span><span>{g.net.toFixed(2)}</span></p>
+          <p className="flex justify-between"><span>{t("gst")}</span><span>{g.gst.toFixed(2)}</span></p>
+        </div>
+      </div>
+    </>
+  );
+}

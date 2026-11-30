@@ -15,6 +15,13 @@
       "when": 1796052833755,
       "tag": "0001_singapore_localization",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796053004123,
+      "tag": "0002_merchant_actions",
+      "breakpoints": true
     }
   ]
 }

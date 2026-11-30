@@ -267,6 +267,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_withdrawal: {
+        Args: {
+          p_merchant_code: string
+          p_source_amount: number
+          p_target_currency: string
+        }
+        Returns: {
+          applied_fx_rate: number
+          base_fx_rate: number
+          created_at: string | null
+          fx_profit_amt: number
+          id: string
+          merchant_id: string | null
+          payout_fee_amt: number
+          source_amount: number
+          source_currency: string
+          status: string
+          target_currency: string
+          target_payout_amt: number
+          withdrawal_no: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "withdrawal_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       simulate_payment: {
         Args: {
           p_amount?: number
@@ -299,6 +327,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      submit_merchant_application: {
+        Args: {
+          p_bank: Json
+          p_business_type: string
+          p_name: string
+          p_phone: string
+          p_uen: string
+        }
+        Returns: string
       }
     }
     Enums: {

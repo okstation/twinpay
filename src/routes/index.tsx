@@ -6,16 +6,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { agentOverviewQuery, merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { TopNav } from "@/components/app/TopNav";
-import { SideNav, type View } from "@/components/app/SideNav";
+import { SideNav, type View, type MerchantPage } from "@/components/app/SideNav";
 import { Dock } from "@/components/app/Dock";
-import { MerchantView } from "@/components/app/MerchantView";
+import { MerchantDashboard } from "@/components/app/MerchantDashboard";
+import { TransactionsPage } from "@/components/app/TransactionsPage";
+import { KycPage } from "@/components/app/KycPage";
 import { AgentView } from "@/components/app/AgentView";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { view?: View; outlet?: string } =>
+  validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; outlet?: string; terminal?: string; status?: string } =>
     ({
       ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
+      ...(search["page"] === "transactions" || search["page"] === "kyc" ? { page: search["page"] } : {}),
       ...(typeof search["outlet"] === "string" ? { outlet: search["outlet"] } : {}),
+      ...(typeof search["terminal"] === "string" ? { terminal: search["terminal"] } : {}),
+      ...(typeof search["status"] === "string" ? { status: search["status"] } : {}),
     }),
   loader: ({ context }) =>
     Promise.all([
@@ -41,7 +46,7 @@ export const Route = createFileRoute("/")({
 
 function Dashboard() {
   const { t } = useI18n();
-  const { view = "merchant" } = Route.useSearch();
+  const { view = "merchant", page = "overview" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [ready, setReady] = useState(false);
@@ -67,12 +72,12 @@ function Dashboard() {
     <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>
       <TopNav merchantName="Merlion Specialty Coffee Pte. Ltd." uen="202318920W" />
       <div className="mx-auto flex max-w-[1400px]">
-        <SideNav view={view} />
+        <SideNav view={view} page={page} />
         <main className="min-w-0 flex-1 px-6 pb-32 pt-6">
           <h1 className="mb-5 text-2xl font-semibold tracking-tight text-foreground">
-            {t(view === "merchant" ? "merchantView" : "agentView")}
+            {view === "agent" ? t("agentView") : t(page === "transactions" ? "transactions" : page === "kyc" ? "kycOutlets" : "overview")}
           </h1>
-          {view === "merchant" ? <MerchantView /> : <AgentView />}
+          {view === "agent" ? <AgentView /> : page === "transactions" ? <TransactionsPage /> : page === "kyc" ? <KycPage /> : <MerchantDashboard />}
         </main>
       </div>
       <Dock
