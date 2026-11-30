@@ -109,7 +109,7 @@ const dict = {
   upstreamCost: { "zh-Hans": "上游底价", en: "Upstream cost" },
   serviceFee: { "zh-Hans": "服务费", en: "Service fee" },
   serviceRate: { "zh-Hans": "服务费", en: "Service fee rate" },
-  fixedServiceFee: { "zh-Hans": "每笔固定服务费（SGD）", en: "Fixed service fee / payment" },
+  fixedServiceFee: { "zh-Hans": "单笔手续费（SGD）", en: "Fixed service fee / payment" },
   txCurrencyUnit: { "zh-Hans": "\n", en: "Tx currency" },
   monthlyCount: { "zh-Hans": "假设月交易笔数", en: "Assumed monthly payments" },
   paymentPreview: { "zh-Hans": "单笔扣费试算", en: "Per-payment estimate" },
