@@ -16,13 +16,13 @@ import { FeeChangeLog } from "./FeeChangeLog";
 
 const CHANNELS = ["PayNow QR", "Alipay+", "WeChat Pay", "云闪付", "Visa / Mastercard"];
 type Pricing = { upstream: number; merchant: number; fx: number; service: number; fixed: number; settlement: number };
-const ZERO: Pricing = { upstream: 0, merchant: 0, fx: 0, service: 0, fixed: 0, settlement: 1 };
+const ZERO: Pricing = { upstream: 0, merchant: 0, fx: 0, service: 0, fixed: 0, settlement: 2 };
 const DEFAULTS: Record<string, Pricing> = {
-  "PayNow QR": { upstream: 0.6, merchant: 0.9, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
-  "Alipay+": { upstream: 2.2, merchant: 2.5, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
-  "WeChat Pay": { upstream: 2.2, merchant: 2.5, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
-  "云闪付": { upstream: 1.8, merchant: 2.2, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
-  "Visa / Mastercard": { upstream: 2.4, merchant: 2.8, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
+  "PayNow QR": { upstream: 0.6, merchant: 0.9, fx: 0.2, service: 0.3, fixed: 1, settlement: 2 },
+  "Alipay+": { upstream: 2.2, merchant: 2.5, fx: 0.2, service: 0.3, fixed: 1, settlement: 2 },
+  "WeChat Pay": { upstream: 2.2, merchant: 2.5, fx: 0.2, service: 0.3, fixed: 1, settlement: 2 },
+  "云闪付": { upstream: 1.8, merchant: 2.2, fx: 0.2, service: 0.3, fixed: 1, settlement: 2 },
+  "Visa / Mastercard": { upstream: 2.4, merchant: 2.8, fx: 0.2, service: 0.3, fixed: 1, settlement: 2 },
 };
 
 const pct = (rate: number) => Math.round(rate * 1_000_000) / 10_000;
