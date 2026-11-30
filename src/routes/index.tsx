@@ -22,10 +22,14 @@ import { AgentView } from "@/components/app/AgentView";
 import { AgentBoard } from "@/components/app/AgentBoard";
 import { AgentMerchants } from "@/components/app/AgentMerchants";
 import { AgentSettlement } from "@/components/app/AgentSettlement";
+import { BankPage } from "@/components/app/ProfilePage";
+import { WelcomePage } from "@/components/app/WelcomePage";
+import { dashboardPage } from "@/lib/dashboard-navigation";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string; from?: string; to?: string; mno?: string; uno?: string } =>
+  validateSearch: (search: Record<string, unknown>): { demo?: boolean; view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string; from?: string; to?: string; mno?: string; uno?: string } =>
     ({
+      ...(search["demo"] === true || search["demo"] === "true" ? { demo: true } : {}),
       ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
       ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "bank", "outlets", "refunds", "api", "merchants", "settlement", "board", "members", "admins"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
       ...(typeof search["q"] === "string" ? { q: search["q"] } : {}),
@@ -57,8 +61,10 @@ function Dashboard() {
   const { t, lang } = useI18n();
   const account = useAccountAccess();
   const c = accountCopy[lang];
-  const { view = "merchant", page = "overview" } = Route.useSearch();
-  const allowed = !account.checking && (!account.signedIn || !!account.data) && canAccessPage(account.data ?? null, view, page);
+  const search = Route.useSearch();
+  const { view = "merchant" } = search;
+  const page = dashboardPage(view, search.page ?? "overview");
+  const allowed = !account.checking && (!account.signedIn || !!account.data) && canAccessPage(account.data ?? null, view, page === "bank" ? "payouts" : page);
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [ready, setReady] = useState(false);
@@ -80,21 +86,23 @@ function Dashboard() {
     onError: () => toast.error("Simulation failed, please retry"),
   });
 
+  if (!account.signedIn && !search.demo && !search.view && !search.page) return <WelcomePage />;
+
   return (
     <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>
-      <TopNav merchantName="Merlion Specialty Coffee Pte. Ltd." uen="202318920W" />
+      <TopNav view={view} merchantName="Merlion Specialty Coffee Pte. Ltd." uen="202318920W" />
       <div className="mx-auto flex max-w-[1400px]">
-        <SideNav view={view} page={page} />
+        <SideNav view={view} page={page as MerchantPage} />
         <main className="min-w-0 flex-1 px-6 pb-32 pt-6">
           <h1 className="mb-5 text-2xl font-semibold tracking-tight text-foreground">
-            {page === "admins" ? c.admins : page === "members" ? c.members : page === "profile" || page === "bank" ? c.information : view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
+            {page === "admins" ? c.admins : page === "bank" ? t("navBank") : page === "profile" ? c.information : view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
           </h1>
-          {!allowed ? <AccountAccessNotice {...(account.isError ? { retry: () => void account.refetch() } : {})} /> : page === "admins" ? <AccountSettings platform /> : page === "members" ? <AccountSettings /> : view === "agent" ? (page === "board" ? <AgentBoard /> : page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "profile" || page === "bank" ? <AccountInformation /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <><p className="mb-4 border-l-2 border-warning pl-3 text-sm text-muted-foreground">{c.demoApi}</p><ApiKeysPage /></> : <MerchantDashboard />}
+          {!allowed ? <AccountAccessNotice {...(account.isError ? { retry: () => void account.refetch() } : {})} /> : page === "admins" ? <AccountSettings platform /> : view === "agent" ? (page === "board" ? <AgentBoard /> : page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "bank" ? <BankPage /> : page === "profile" ? <AccountInformation /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <><p className="mb-4 border-l-2 border-warning pl-3 text-sm text-muted-foreground">{c.demoApi}</p><ApiKeysPage /></> : <MerchantDashboard />}
         </main>
       </div>
       <Dock
         view={view}
-        onView={(v) => navigate({ search: v === "agent" ? { view: "agent" } : {} })}
+        onView={(v) => navigate({ search: v === "agent" ? { view: "agent" } : { demo: true } })}
         onSimulate={() => sim.mutate()}
         simulating={sim.isPending}
       />

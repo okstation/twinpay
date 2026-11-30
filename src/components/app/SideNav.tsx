@@ -5,6 +5,7 @@ import { useAccountAccess } from "@/lib/account-queries";
 import { canAccessPage } from "@/lib/account-permissions";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { merchantNavigation } from "@/lib/dashboard-navigation";
 
 export type View = "merchant" | "agent";
 export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board" | "members" | "admins";
@@ -16,6 +17,7 @@ const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]
     { key: "navDashboard", icon: LayoutGrid, page: "overview" },
     { key: "navTx", icon: Receipt, page: "transactions" },
     { key: "navRefunds", icon: RotateCcw, page: "refunds" },
+    { key: "navBank", icon: Landmark, page: "bank" },
     { key: "navPayout", icon: ArrowLeftRight, page: "payouts" },
     { key: "navOutlets", icon: Store, page: "outlets" },
   ],
@@ -38,13 +40,13 @@ export function SideNav({ view, page }: { view: View; page: MerchantPage }) {
         <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {t(view === "merchant" ? "merchantView" : "agentView")}
         </p>
-        {items[view].filter(item => !account.signedIn || (!!account.data && canAccessPage(account.data, view, item.page ?? "overview"))).map(({ key, icon: Icon, page: p }) => {
+        {items[view].filter(item => !account.signedIn || (!!account.data && canAccessPage(account.data, view, item.page === "bank" ? "payouts" : item.page ?? "overview"))).sort((a, b) => view === "merchant" ? merchantNavigation.findIndex(p => p === a.page) - merchantNavigation.findIndex(p => p === b.page) : 0).map(({ key, icon: Icon, page: p }) => {
           const active = p === page;
           return (
           <Button variant="ghost"
             key={key}
             aria-current={active ? "page" : undefined}
-            onClick={() => p && navigate({ search: { ...(view === "agent" ? { view: "agent" as const } : {}), ...(p === "overview" ? {} : { page: p }) } })}
+            onClick={() => p && navigate({ search: { ...(view === "agent" ? { view: "agent" as const } : { demo: true }), ...(p === "overview" ? {} : { page: p }) } })}
             className={cn(
               "h-auto justify-start whitespace-normal text-left flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
               active ? "bg-card text-foreground shadow-soft ring-1 ring-border" : "text-muted-foreground hover:bg-card/70 hover:text-foreground",

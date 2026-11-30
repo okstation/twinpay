@@ -21,4 +21,4 @@
 - [x] Make uploaded onboarding documents non-deletable.
 - [x] Configure confirmed-email platform administrator assignment.
 - [ ] Activate platform administrator tem411417@gmail.com (waiting for first verified sign-in).
-- [ ] Connect child permissions to real merchant business operations (waiting for production merchant account integration; current business pages are demo-only).
+- [x] Adjust bank/company navigation, remove merchant child-account entry, separate platform header, and add welcome/login with registration entry; desktop/mobile navigation verified.

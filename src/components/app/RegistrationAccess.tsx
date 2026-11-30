@@ -9,7 +9,7 @@ import { toast } from "sonner";
 export function useApplicationSession() {
   return useQuery({ queryKey: ["application-session"], queryFn: async () => (await supabase.auth.getSession()).data.session, staleTime: Infinity });
 }
-export function RegistrationAccess() {
+export function RegistrationAccess({ welcome = false }: { welcome?: boolean }) {
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const login = async (provider: "google" | "lovable") => {
@@ -18,7 +18,7 @@ export function RegistrationAccess() {
     catch { toast.error(t("signInFailed")); }
     finally { setPending(false); }
   };
-  return <div className="flex flex-wrap items-center gap-3 border-b border-border pb-4"><p className="w-full text-sm text-muted-foreground">{t("privateApplicationNote")}</p>
-    <Button type="button" onClick={() => void login("google")} disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : <LogIn />}{t("signInGoogle")}</Button>
-    <Button type="button" variant="outline" onClick={() => void login("lovable")} disabled={pending}>{t("signInLovable")}</Button></div>;
+  return <div className={welcome ? "grid gap-3" : "flex flex-wrap items-center gap-3 border-b border-border pb-4"}>{!welcome && <p className="w-full text-sm text-muted-foreground">{t("privateApplicationNote")}</p>}
+    <Button type="button" className={welcome ? "h-12 w-full" : undefined} onClick={() => void login("google")} disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : <LogIn />}{t("signInGoogle")}</Button>
+    <Button type="button" variant="outline" className={welcome ? "h-12 w-full" : undefined} onClick={() => void login("lovable")} disabled={pending}>{t("signInLovable")}</Button></div>;
 }

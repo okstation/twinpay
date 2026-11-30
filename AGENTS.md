@@ -46,3 +46,5 @@ use the editor.
 - The public demonstration remains distinct from real merchant operations; checked module permissions govern signed-in navigation, while private data requires server authorization.
 - Uploaded onboarding documents are append-only in merchant records and have no client delete policy, preserving submitted evidence.
 - Use z.guid for legacy merchant IDs rather than strict RFC UUID validation so existing demo identifiers remain valid.
+- Welcome/sign-in lives at `/login` and on the unsigned-in default `/`; explicit demo entry uses `demo=true`, preserving dashboard search-param navigation without treating demo access as authentication.
+- Normalize obsolete or cross-view dashboard pages through dashboard-navigation before rendering, keeping platform and merchant surfaces separate.
