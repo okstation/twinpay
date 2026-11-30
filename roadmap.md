@@ -4,4 +4,4 @@
 - [x] Wise-style FX & payout drawer (60s lock, writes withdrawal_orders, available → frozen)
 - [x] Transactions center: outlet/terminal/status filters, CSV export, split-flow drawer
 - [x] KYC & Outlets page + new merchant application form (PENDING)
-- [ ] Agent console modules (KYC review, fee rules) — later
+- [x] Agent console: profit overview, merchants & pricing drawer, T+1 settlement & payout simulator

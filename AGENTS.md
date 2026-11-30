@@ -31,6 +31,6 @@ use the editor.
 
 ## Project rules
 - Merchant/agent views and merchant pages live on `/` as search params (`view`, `page`, filters) so the floating dock stays mounted.
-- Writes go through SECURITY DEFINER RPCs (`simulate_payment`, `create_withdrawal`, `submit_merchant_application`) that compute fees/FX server-side; tables are read-only to clients (demo stage, no sign-in yet).
+- Writes go through SECURITY DEFINER RPCs (`simulate_payment`, `create_withdrawal`, `submit_merchant_application`, `approve_merchant`, `update_fee_config`, `settle_t1`, `confirm_payouts`) that compute fees/FX server-side; tables are read-only to clients (demo stage, no sign-in yet).
 - Fee/FX/split math mirrored in `src/lib/fx.ts`, `src/lib/split.ts`, `src/lib/gst.ts` with tests in `src/test/`; keep them in sync with the SQL functions.
 - Platform fees are treated as GST-inclusive (9%) when showing net fee vs GST.
