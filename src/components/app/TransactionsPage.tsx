@@ -10,7 +10,6 @@ import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 import { Money } from "./Money";
-import { SplitInline } from "./SplitDrawer";
 import { ChannelBadge, fmtTime, type Order } from "./shared";
 
 const route = getRouteApi("/");
@@ -176,9 +175,18 @@ export function TransactionsPage() {
                         <h2 className="text-sm font-semibold text-foreground">{t("txDetail")} · {o.order_no}</h2>
                         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
                           {([
+                            [t("txPlatformNo"), o.order_no],
                             [t("txMerchantNo"), o.merchant_order_no],
+                            [t("txMerchantName"), data.merchant.merchant_name],
+                            [t("txMerchantCode"), data.merchant.merchant_code],
+                            [t("txOrderStatus"), t(`st${o.status}` as TKey)],
+                            [t("channel"), o.channel_code],
+                            [t("txOrderAmt"), `${o.tx_amount.toFixed(2)} ${o.tx_currency}`],
+                            [t("txRefundAmt"), `${(o.refunded + o.refunding).toFixed(2)} ${o.tx_currency}`],
                             [t("txUpstreamNo"), o.upstream_order_no],
                             [t("txTime"), fmtTime(o.created_at)],
+                            [t("outlet"), o.outlet_name],
+                            [t("terminal"), o.terminal_id],
                             [t("txRemark"), o.remark],
                           ] as const).map(([label, value]) => (
                             <div key={label} className="min-w-0 space-y-1">
@@ -187,7 +195,6 @@ export function TransactionsPage() {
                             </div>
                           ))}
                         </dl>
-                        <SplitInline order={o} />
                       </section>
                     </td>
                   </tr>
