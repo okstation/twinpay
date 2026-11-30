@@ -70,7 +70,7 @@ const dict = {
   baseRate: { "zh-Hans": "上游基准汇率", en: "Upstream base rate" },
   lockedRate: { "zh-Hans": "平台锁定成交汇率", en: "Locked platform rate" },
   toAccount: { "zh-Hans": "收款银行账户", en: "Payout account" },
-  fastNote: { "zh-Hans": "新加坡本地 FAST 原币出款，无汇兑点差", en: "Local FAST payout in SGD, no FX spread" },
+  fastNote: { "zh-Hans": "新加坡本地 FAST 原币出款", en: "Local FAST payout in SGD, no FX spread" },
   lockFor: { "zh-Hans": "汇率已锁定，剩余", en: "Rate locked for" },
   lockExpired: { "zh-Hans": "锁汇已过期，请刷新报价", en: "Quote expired, refresh to relock" },
   refresh: { "zh-Hans": "刷新报价", en: "Refresh quote" },
