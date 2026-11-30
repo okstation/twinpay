@@ -78,6 +78,13 @@
       "when": 1796060254788,
       "tag": "0010_fee_config_change_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796060586827,
+      "tag": "0011_close_public_demo_reads",
+      "breakpoints": true
     }
   ]
 }
