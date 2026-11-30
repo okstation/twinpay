@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Remove standalone sidebar settings/API entries and retain the upper/lower divider; 1826×1275 desktop check opened API through the bottom company menu with no runtime errors, seven navigation tests passed.
 - [x] Move merchant company identity to sidebar header/footer, restore merchant information below the company heading, and add bottom settings while preserving access checks; desktop navigation/account menu and platform isolation verified, eight tests passed.
 - [x] Restore transaction table card corner clipping and visible, subtle column resize handles; 1826×1275 and 1440×900 desktop checks confirmed 230→300px drag, detail expansion/collapse, no runtime errors and three passing order tests.
 - [x] Separate expanded merchant order details from adjacent transactions with a selected-row tint, framed detail panel and scoped top/bottom rules; expand/switch/collapse verified at 1826×1275 and 1440×900, three order tests passed.

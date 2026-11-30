@@ -31,7 +31,7 @@ use the editor.
 
 ## Project rules
 - Keep sidebar visual groups in SideNav while preserving dashboard-navigation ordering and existing access filtering, so presentation changes cannot alter navigation permissions.
-- Render merchant account controls in SideNav using the dashboard merchant data and existing owner checks; TopNav retains language and platform controls to avoid duplicated merchant menus.
+- Render merchant account controls and the sole API navigation entry in SideNav's bottom company menu using dashboard merchant data and existing owner checks; keep a divider above the footer and TopNav's language/platform controls separate to avoid duplicated menus.
 - Merchant/agent views and merchant pages live on `/` as search params (`view`, `page`, filters) so the floating dock stays mounted.
 - Writes go through SECURITY DEFINER RPCs (`simulate_payment`, `create_withdrawal`, `submit_merchant_application`, `approve_merchant`, `update_fee_config`, `settle_t1`, `confirm_payouts`, `update_merchant_phone`, `update_settlement_bank`, `add_outlet`) that compute fees/FX server-side; tables are closed to clients (demo stage, no sign-in yet).
 - Fee/FX/split math mirrored in `src/lib/fx.ts`, `src/lib/split.ts`, `src/lib/gst.ts` with tests in `src/test/`; keep them in sync with the SQL functions.

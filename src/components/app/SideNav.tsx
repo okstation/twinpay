@@ -1,7 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useId } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { ArrowLeftRight, BarChart3, Building2, Landmark, LayoutGrid, Receipt, RotateCcw, KeyRound, Settings2, ShieldCheck, Store, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Building2, Landmark, LayoutGrid, Receipt, RotateCcw, ShieldCheck, Store, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccountAccess } from "@/lib/account-queries";
 import { canAccessPage } from "@/lib/account-permissions";
@@ -19,7 +19,6 @@ const route = getRouteApi("/");
 const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]> = {
   merchant: [
     { key: "navProfile", icon: Building2, page: "profile" },
-    { key: "navApi", icon: KeyRound, page: "api" },
     { key: "navDashboard", icon: LayoutGrid, page: "overview" },
     { key: "navTx", icon: Receipt, page: "transactions" },
     { key: "navRefunds", icon: RotateCcw, page: "refunds" },
@@ -96,13 +95,7 @@ export function SideNav({ view, page, merchantName, uen }: { view: View; page: M
           </div>;
         })}
         </nav>
-        {view === "merchant" && <div className="shrink-0 border-t border-border px-1 pt-4">
-          <div className="mb-2 flex items-center gap-2 px-4 text-sm font-medium text-muted-foreground"><Settings2 className="size-4" />{t("navSettingsGroup")}</div>
-          {visibleItems.filter(item => item.page === "api").map(({ key, icon: Icon, page: p }) => <Button key={key} variant="ghost" aria-current={page === p ? "page" : undefined} onClick={() => void navigate({ search: { demo: true, page: "api" } })} className={cn("relative isolate min-h-14 w-full justify-start gap-3 whitespace-normal rounded-2xl px-4 py-3 text-left text-base", page === p ? "font-semibold text-sidebar-accent-foreground hover:bg-transparent" : "font-medium text-sidebar-foreground hover:bg-sidebar-accent/50")}>
-            {page === p && <motion.span aria-hidden="true" data-nav-highlight layoutId="active-menu" className="pointer-events-none absolute inset-0 -z-10 rounded-2xl bg-sidebar-accent shadow-sidebar-pill" transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 29, mass: 0.8 }} />}
-            <Icon className="size-5 shrink-0" /><span>{t(key)}</span>
-          </Button>)}
-        </div>}
+        {view === "merchant" && <div role="separator" aria-orientation="horizontal" className="mx-1 shrink-0 border-t border-border" />}
         </div>
         </LayoutGroup>
          <div className="flex shrink-0 items-start gap-2 px-3 py-4">
