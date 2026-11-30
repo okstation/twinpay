@@ -100,7 +100,7 @@ const dict = {
   settlementCycle: { "zh-Hans": "结算周期", en: "Settlement cycle" },
   days: { "zh-Hans": "天", en: "days" },
   settlement: { "zh-Hans": "清算与出款控制台", en: "Settlement & payouts" },
-  merchantsPricing: { "zh-Hans": "商户费率", en: "Merchants & pricing" },
+  merchantsPricing: { "zh-Hans": "商户信息&费率", en: "Merchants & pricing" },
   gmv: { "zh-Hans": "平台总交易流水 GMV", en: "Platform GMV" },
   feeSpread: { "zh-Hans": "交易费率差总毛利", en: "Rate-spread profit" },
   fxSpread: { "zh-Hans": "汇兑点差总毛利", en: "FX spread profit" },
