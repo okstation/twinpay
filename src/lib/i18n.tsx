@@ -3,8 +3,8 @@ import { createContext, useContext, useState, type Context, type ReactNode } fro
 export type Lang = "zh-Hans" | "en";
 
 const dict = {
-  merchantView: { "zh-Hans": "新加坡商户端视角", en: "SG merchant view" },
-  agentView: { "zh-Hans": "代理商管理后端", en: "Agent console" },
+  merchantView: { "zh-Hans": "商户端", en: "SG merchant view" },
+  agentView: { "zh-Hans": "商户 管理后端", en: "Agent console" },
   simulate: { "zh-Hans": "闪电模拟收款 500 SGD", en: "Simulate 500 SGD" },
   overview: { "zh-Hans": "总览", en: "Overview" },
   transactions: { "zh-Hans": "分账账单", en: "Split statements" },
