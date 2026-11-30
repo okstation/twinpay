@@ -72,7 +72,7 @@ export function SideNav({ view, page }: { view: View; page: MerchantPage }) {
             onClick={() => p && navigate({ search: { ...(view === "agent" ? { view: "agent" as const } : { demo: true }), ...(p === "overview" ? {} : { page: p }) } })}
             className={cn(
               "flex h-12 w-full items-center justify-start gap-3 whitespace-normal rounded-full px-4 py-2 text-left text-[13px] leading-[18px] transition-colors motion-reduce:transition-none",
-              active ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" : "font-medium text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+              active ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-sidebar-pill hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" : "font-medium text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-primary",
             )}
           >
             <Icon className="size-[18px] shrink-0" strokeWidth={1.75} />
