@@ -22,6 +22,7 @@ export type Database = {
           id: string
           merchant_fee_rate: number
           merchant_id: string | null
+          service_fee_rate: number
           upstream_cost_rate: number
         }
         Insert: {
@@ -31,6 +32,7 @@ export type Database = {
           id?: string
           merchant_fee_rate?: number
           merchant_id?: string | null
+          service_fee_rate?: number
           upstream_cost_rate?: number
         }
         Update: {
@@ -40,6 +42,7 @@ export type Database = {
           id?: string
           merchant_fee_rate?: number
           merchant_id?: string | null
+          service_fee_rate?: number
           upstream_cost_rate?: number
         }
         Relationships: [
@@ -151,8 +154,11 @@ export type Database = {
           order_no: string
           outlet_name: string | null
           remark: string | null
+          service_fee_amt: number
           settlement_status: string
+          snap_fixed_fee: number
           snap_merchant_rate: number
+          snap_service_fee_rate: number
           snap_upstream_rate: number
           terminal_id: string | null
           terminal_type: string
@@ -173,8 +179,11 @@ export type Database = {
           order_no: string
           outlet_name?: string | null
           remark?: string | null
+          service_fee_amt?: number
           settlement_status?: string
+          snap_fixed_fee?: number
           snap_merchant_rate: number
+          snap_service_fee_rate?: number
           snap_upstream_rate: number
           terminal_id?: string | null
           terminal_type: string
@@ -195,8 +204,11 @@ export type Database = {
           order_no?: string
           outlet_name?: string | null
           remark?: string | null
+          service_fee_amt?: number
           settlement_status?: string
+          snap_fixed_fee?: number
           snap_merchant_rate?: number
+          snap_service_fee_rate?: number
           snap_upstream_rate?: number
           terminal_id?: string | null
           terminal_type?: string
@@ -431,8 +443,11 @@ export type Database = {
           order_no: string
           outlet_name: string | null
           remark: string | null
+          service_fee_amt: number
           settlement_status: string
+          snap_fixed_fee: number
           snap_merchant_rate: number
+          snap_service_fee_rate: number
           snap_upstream_rate: number
           terminal_id: string | null
           terminal_type: string
@@ -464,6 +479,18 @@ export type Database = {
           p_fx: number
           p_merchant: number
           p_merchant_id: string
+          p_upstream: number
+        }
+        Returns: undefined
+      }
+      update_fee_config_with_service: {
+        Args: {
+          p_channel: string
+          p_fixed: number
+          p_fx: number
+          p_merchant: number
+          p_merchant_id: string
+          p_service: number
           p_upstream: number
         }
         Returns: undefined

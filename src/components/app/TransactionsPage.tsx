@@ -27,7 +27,8 @@ const DEFAULT_WIDTHS = [56, 230, 100, 110, 110, 260, 110, 190, 210, 190, 150, 14
 function Resizer({ i, onResize }: { i: number; onResize: (i: number, w: number) => void }) {
   const start = (e: React.PointerEvent<HTMLSpanElement>) => {
     e.preventDefault();
-    const th = e.currentTarget.parentElement!;
+    const th = e.currentTarget.parentElement;
+    if (!th) return;
     const x0 = e.clientX, w0 = th.getBoundingClientRect().width;
     const move = (ev: PointerEvent) => onResize(i, w0 + ev.clientX - x0);
     const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.cursor = ""; };
@@ -82,9 +83,10 @@ export function TransactionsPage() {
 
   const exportCsv = () => {
     const csv = toCsv([
-      ["no", "platform_order_no", "status", "order_amount", "refund_amount", "merchant_name", "merchant_code", "channel", "merchant_order_no", "channel_order_no", "created_at", "outlet", "terminal_id", "fee", "net_amount", "notes"],
+      ["no", "platform_order_no", "status", "order_amount", "refund_amount", "merchant_name", "merchant_code", "channel", "merchant_order_no", "channel_order_no", "created_at", "outlet", "terminal_id", "fee", "net_amount", "notes", "currency", "merchant_rate", "service_fee_rate", "fixed_fee", "service_fee_amount"],
       ...rows.map((o, i) => [i + 1, o.order_no, o.status, o.tx_amount.toFixed(2), o.refunded.toFixed(2), data.merchant.merchant_name, data.merchant.merchant_code, o.channel_code,
-        o.merchant_order_no ?? "", o.upstream_order_no ?? "", o.created_at ?? "", o.outlet_name ?? "", o.terminal_id ?? "", o.merchant_fee_amt.toFixed(2), o.merchant_net_amt.toFixed(2), o.remark ?? ""]),
+        o.merchant_order_no ?? "", o.upstream_order_no ?? "", o.created_at ?? "", o.outlet_name ?? "", o.terminal_id ?? "", o.merchant_fee_amt.toFixed(2), o.merchant_net_amt.toFixed(2), o.remark ?? "", o.tx_currency,
+        (o.snap_merchant_rate * 100).toFixed(2) + "%", (o.snap_service_fee_rate * 100).toFixed(2) + "%", o.snap_fixed_fee.toFixed(2), o.service_fee_amt.toFixed(2)]),
     ]);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
@@ -188,7 +190,8 @@ function RefundDialog({ row, onClose }: { row: Row | null; onClose: () => void }
   const max = row ? refundable(row.tx_amount, row) : 0;
   const m = useMutation({
     mutationFn: async (v: { amount: number; reason: string }) => {
-      const { error } = await supabase.rpc("create_refund", { p_merchant_code: CURRENT_MERCHANT_CODE, p_order_no: row!.order_no, p_amount: v.amount, p_reason: v.reason });
+      if (!row) throw new Error("Order missing");
+      const { error } = await supabase.rpc("create_refund", { p_merchant_code: CURRENT_MERCHANT_CODE, p_order_no: row.order_no, p_amount: v.amount, p_reason: v.reason });
       if (error) throw error;
     },
     onSuccess: () => {

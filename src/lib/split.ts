@@ -17,12 +17,24 @@ export function toCsv(rows: (string | number)[][]) {
   }).join(",")).join("\n");
 }
 
-/** Agent monthly profit estimate from the rate spread and FX markup on a given monthly volume. */
-export function profitProjection(upstreamRate: number, merchantRate: number, fxRate: number, monthlyVolume: number) {
-  const spread = merchantRate - upstreamRate;
+/** Mirrors simulate_payment: service charges are included once in the total merchant fee. */
+export function paymentFees(amount: number, upstreamRate: number, merchantRate: number, serviceRate = 0, fixedFee = 0) {
+  if (![amount, upstreamRate, merchantRate, serviceRate, fixedFee].every(Number.isFinite) || amount <= 0 || [upstreamRate, merchantRate, serviceRate, fixedFee].some((v) => v < 0)) throw new Error("Invalid fees");
+  const round = (v: number) => Math.round(v * 10000) / 10000;
+  const upstreamFee = round(amount * upstreamRate);
+  const serviceFee = round(amount * serviceRate + fixedFee);
+  const merchantFee = round(round(amount * merchantRate) + serviceFee);
+  if (merchantFee > amount || merchantFee < upstreamFee) throw new Error("Invalid fees");
+  return { upstreamFee, serviceFee, merchantFee, merchantNet: round(amount - merchantFee), agentProfit: round(merchantFee - upstreamFee) };
+}
+
+/** Agent monthly projection includes percentage service charges and fixed fees per payment. */
+export function profitProjection(upstreamRate: number, merchantRate: number, fxRate: number, monthlyVolume: number, serviceRate = 0, fixedFee = 0, monthlyCount = 0) {
+  const spread = merchantRate - upstreamRate + serviceRate;
   return {
     spreadPct: spread * 100,
-    feeProfit: Math.round(monthlyVolume * spread * 100) / 100,
+    serviceProfit: Math.round((monthlyVolume * serviceRate + monthlyCount * fixedFee) * 100) / 100,
+    feeProfit: Math.round((monthlyVolume * spread + monthlyCount * fixedFee) * 100) / 100,
     fxProfit: Math.round(monthlyVolume * fxRate * 100) / 100,
   };
 }

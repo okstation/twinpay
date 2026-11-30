@@ -51,8 +51,8 @@ export function AgentView() {
                   <td className="py-2.5 text-foreground">{o.channel_code}</td>
                   <td className="py-2.5 text-right font-semibold text-foreground">{o.tx_amount.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">{o.tx_currency}</span></td>
                   <td className="py-2.5 text-right text-muted-foreground">{(o.snap_upstream_rate * 100).toFixed(2)}% · {o.upstream_fee_amt.toFixed(2)}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-foreground">{o.merchant_fee_amt.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">{o.tx_currency}</span></td>
-                  <td className="py-2.5 text-right text-muted-foreground">{(o.snap_merchant_rate * 100).toFixed(2)}%</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-foreground">{o.service_fee_amt.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">{o.tx_currency}</span><span className="block text-[11px] font-normal text-muted-foreground">{(o.snap_service_fee_rate * 100).toFixed(2)}% + {o.snap_fixed_fee.toFixed(2)}</span></td>
+                  <td className="py-2.5 text-right text-muted-foreground">{(o.snap_merchant_rate * 100).toFixed(2)}% · {(o.merchant_fee_amt - o.service_fee_amt).toFixed(2)}</td>
                   <td className="py-2.5 text-right font-semibold text-success">+{o.agent_profit_amt.toFixed(2)}</td>
                 </tr>
               ))}

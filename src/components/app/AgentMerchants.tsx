@@ -4,7 +4,7 @@ import { Loader2, SlidersHorizontal, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { agentOverviewQuery } from "@/lib/merchant-queries";
-import { profitProjection } from "@/lib/split";
+import { paymentFees, profitProjection } from "@/lib/split";
 import { useI18n } from "@/lib/i18n";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,13 @@ import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 
 const CHANNELS = ["PayNow QR", "Alipay+", "Visa / Mastercard"];
-const DEFAULTS: Record<string, [number, number, number]> = { "PayNow QR": [0.6, 0.9, 0.3], "Alipay+": [2.2, 2.5, 0.3], "Visa / Mastercard": [2.4, 2.8, 0.3] };
+type Pricing = { upstream: number; merchant: number; fx: number; service: number; fixed: number };
+const ZERO: Pricing = { upstream: 0, merchant: 0, fx: 0, service: 0, fixed: 0 };
+const DEFAULTS: Record<string, Pricing> = {
+  "PayNow QR": { ...ZERO, upstream: 0.6, merchant: 0.9, fx: 0.3 },
+  "Alipay+": { ...ZERO, upstream: 2.2, merchant: 2.5, fx: 0.3 },
+  "Visa / Mastercard": { ...ZERO, upstream: 2.4, merchant: 2.8, fx: 0.3 },
+};
 
 const kycStyle = (s: string) =>
   s === "ACTIVE" ? "bg-success/10 text-success" : s === "REJECTED" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning";
@@ -68,14 +74,14 @@ export function AgentMerchants() {
   );
 }
 
-function RateField({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (v: number) => void }) {
+function RateField({ id, label, value, onChange, unit = "%" }: { id: string; label: string; value: number; onChange: (v: number) => void; unit?: string }) {
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="text-[11px] text-muted-foreground">{label}</label>
       <div className="flex items-center rounded-lg border border-input bg-card px-2">
         <input id={id} type="number" step="0.01" min="0" value={value} onChange={(e) => onChange(Number(e.target.value))}
-          className="w-full bg-transparent py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
-        <span className="text-xs text-muted-foreground">%</span>
+          className="min-w-0 w-full bg-transparent py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
+        <span className="shrink-0 text-xs text-muted-foreground">{unit}</span>
       </div>
     </div>
   );
@@ -85,35 +91,44 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
   const { t } = useI18n();
   const { data } = useSuspenseQuery(agentOverviewQuery());
   const invalidate = useInvalidate();
-  const [rates, setRates] = useState<Record<string, [number, number, number]>>({});
+  const [rates, setRates] = useState<Record<string, Pricing>>({});
   const [channel, setChannel] = useState("Alipay+");
   const [volume, setVolume] = useState(100000);
+  const [count, setCount] = useState(1000);
+  const [amount, setAmount] = useState(500);
 
   useEffect(() => {
     if (!merchant) return;
-    const next: Record<string, [number, number, number]> = {};
+    const next: Record<string, Pricing> = {};
     for (const c of CHANNELS) {
       const f = data.fees.find((x) => x.merchant_id === merchant.id && x.channel_code === c);
-      next[c] = f ? [+(f.upstream_cost_rate * 100).toFixed(2), +(f.merchant_fee_rate * 100).toFixed(2), +(f.fx_markup_rate * 100).toFixed(2)] : (DEFAULTS[c] ?? [0, 0, 0]);
+      next[c] = f ? { upstream: f.upstream_cost_rate * 100, merchant: f.merchant_fee_rate * 100, fx: f.fx_markup_rate * 100, service: f.service_fee_rate * 100, fixed: f.fixed_fee } : (DEFAULTS[c] ?? ZERO);
     }
     setRates(next);
   }, [merchant, data.fees]);
 
-  const cur = rates[channel] ?? DEFAULTS[channel] ?? [0, 0, 0];
-  const set = (i: 0 | 1 | 2, v: number) => setRates((r) => { const row = [...(r[channel] ?? cur)] as [number, number, number]; row[i] = v; return { ...r, [channel]: row }; });
-  const p = profitProjection(cur[0] / 100, cur[1] / 100, cur[2] / 100, volume);
+  const cur = rates[channel] ?? DEFAULTS[channel] ?? ZERO;
+  const set = (key: keyof Pricing, value: number) => setRates((r) => ({ ...r, [channel]: { ...(r[channel] ?? cur), [key]: value } }));
+  const p = profitProjection(cur.upstream / 100, cur.merchant / 100, cur.fx / 100, volume, cur.service / 100, cur.fixed, count);
+  let preview: ReturnType<typeof paymentFees> | null = null;
+  try { preview = paymentFees(amount, cur.upstream / 100, cur.merchant / 100, cur.service / 100, cur.fixed); } catch { /* Invalid input is displayed below. */ }
+  const valid = CHANNELS.every((c) => {
+    const r = rates[c];
+    return r && Object.values(r).every((v) => Number.isFinite(v) && v >= 0) && r.upstream <= 10 && r.merchant <= 10 && r.fx <= 5 && r.merchant >= r.upstream && r.merchant + r.service < 100;
+  });
 
   const save = useMutation({
     mutationFn: async () => {
       if (!merchant) return;
+      if (!valid) throw new Error("Invalid fees");
       for (const c of CHANNELS) {
         const r = rates[c]; if (!r) continue;
-        const { error } = await supabase.rpc("update_fee_config", { p_merchant_id: merchant.id, p_channel: c, p_upstream: r[0] / 100, p_merchant: r[1] / 100, p_fx: r[2] / 100 });
+        const { error } = await supabase.rpc("update_fee_config_with_service", { p_merchant_id: merchant.id, p_channel: c, p_upstream: r.upstream / 100, p_merchant: r.merchant / 100, p_fx: r.fx / 100, p_service: r.service / 100, p_fixed: r.fixed });
         if (error) throw error;
       }
     },
     onSuccess: () => { invalidate(); toast.success(t("saved")); onClose(); },
-    onError: () => toast.error(t("saveFailed")),
+    onError: () => toast.error(t("invalidFees")),
   });
 
   return (
@@ -126,14 +141,23 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
         <div className="space-y-4 px-4 pb-6">
           <div role="group" aria-label="Channel" className="flex flex-wrap gap-1.5">
             {CHANNELS.map((c) => (
-              <button key={c} onClick={() => setChannel(c)} aria-pressed={channel === c}
-                className={cn("rounded-full px-3 py-1 text-xs font-semibold", channel === c ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{c}</button>
+              <Button key={c} size="sm" variant={channel === c ? "default" : "secondary"} onClick={() => setChannel(c)} aria-pressed={channel === c}>{c}</Button>
             ))}
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <RateField id="r-up" label={t("upstreamCost")} value={cur[0]} onChange={(v) => set(0, v)} />
-            <RateField id="r-mr" label={t("merchantRate")} value={cur[1]} onChange={(v) => set(1, v)} />
-            <RateField id="r-fx" label={t("fxMarkup")} value={cur[2]} onChange={(v) => set(2, v)} />
+          <div className="grid grid-cols-2 gap-3">
+            <RateField id="r-up" label={t("upstreamCost")} value={cur.upstream} onChange={(v) => set("upstream", v)} />
+            <RateField id="r-service" label={t("serviceRate")} value={cur.service} onChange={(v) => set("service", v)} />
+            <RateField id="r-mr" label={t("merchantRate")} value={cur.merchant} onChange={(v) => set("merchant", v)} />
+            <RateField id="r-fixed" label={t("fixedServiceFee")} value={cur.fixed} unit={t("txCurrencyUnit")} onChange={(v) => set("fixed", v)} />
+            <RateField id="r-fx" label={t("fxMarkup")} value={cur.fx} onChange={(v) => set("fx", v)} />
+          </div>
+          <div className="space-y-3 border-t border-border pt-4">
+            <RateField id="r-amount" label={`${t("paymentPreview")} (SGD)`} value={amount} unit="SGD" onChange={setAmount} />
+            {preview ? <dl className="space-y-2 text-xs tabular-nums">
+              {([["upstreamFee", preview.upstreamFee], ["serviceFee", preview.serviceFee], ["totalMerchantFee", preview.merchantFee], ["netToMerchant", preview.merchantNet], ["agentEarn", preview.agentProfit]] as const).map(([key, value]) => (
+                <div key={key} className="flex justify-between gap-3"><dt className="text-muted-foreground">{t(key)}</dt><dd className="font-semibold text-foreground">{value.toFixed(2)} SGD</dd></div>
+              ))}
+            </dl> : <p role="alert" className="text-xs text-destructive">{t("invalidFees")}</p>}
           </div>
           <div className="rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
             <p className="text-xs text-ink-foreground/60">{t("profitCalc")} · {channel}</p>
@@ -143,13 +167,17 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
             <label className="mt-3 block text-xs text-ink-foreground/60" htmlFor="vol">{t("monthlyVol")} (SGD)</label>
             <input id="vol" type="number" step="10000" min="0" value={volume} onChange={(e) => setVolume(Number(e.target.value))}
               className="mt-1 w-full rounded-lg bg-ink-foreground/10 px-3 py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
+            <label className="mt-3 block text-xs text-ink-foreground/60" htmlFor="monthly-count">{t("monthlyCount")}</label>
+            <input id="monthly-count" type="number" step="1" min="0" value={count} onChange={(e) => setCount(Math.max(0, Math.floor(Number(e.target.value))))}
+              className="mt-1 w-full rounded-lg bg-ink-foreground/10 px-3 py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
             <p className="mt-4 text-xs text-ink-foreground/60">{t("brings")}</p>
             <div className="mt-1 grid grid-cols-2 gap-3 tabular-nums">
-              <div><p className="text-2xl font-bold">{p.feeProfit.toLocaleString("en-US")}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("feeIncome")}</p></div>
-              <div><p className="text-2xl font-bold">{p.fxProfit.toLocaleString("en-US")}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("fxIncome")}</p></div>
+              <div className="min-w-0"><p className="break-all text-2xl font-bold">{p.feeProfit.toLocaleString("en-US")}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("feeIncome")}</p></div>
+              <div className="min-w-0"><p className="break-all text-2xl font-bold">{p.fxProfit.toLocaleString("en-US")}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("fxIncome")}</p></div>
             </div>
           </div>
-          <Button className="w-full" size="lg" onClick={() => save.mutate()} disabled={save.isPending}>
+          {!valid && <p role="alert" className="text-xs text-destructive">{t("invalidFees")}</p>}
+          <Button className="w-full" size="lg" onClick={() => save.mutate()} disabled={save.isPending || !valid}>
             {save.isPending && <Loader2 className="animate-spin" />}{t("save")}
           </Button>
         </div>

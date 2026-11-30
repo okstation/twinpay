@@ -33,6 +33,7 @@ use the editor.
 - Merchant/agent views and merchant pages live on `/` as search params (`view`, `page`, filters) so the floating dock stays mounted.
 - Writes go through SECURITY DEFINER RPCs (`simulate_payment`, `create_withdrawal`, `submit_merchant_application`, `approve_merchant`, `update_fee_config`, `settle_t1`, `confirm_payouts`, `update_merchant_phone`, `update_settlement_bank`, `add_outlet`) that compute fees/FX server-side; tables are read-only to clients (demo stage, no sign-in yet).
 - Fee/FX/split math mirrored in `src/lib/fx.ts`, `src/lib/split.ts`, `src/lib/gst.ts` with tests in `src/test/`; keep them in sync with the SQL functions.
+- Payment orders snapshot service rates, fixed fees and service amounts; use these snapshots for historical breakdowns and exports so pricing edits cannot recalculate past payments. Combined pricing saves through `update_fee_config_with_service`, preserving the legacy RPC signature for compatibility.
 - Platform fees are treated as GST-inclusive (9%) when showing net fee vs GST.
 - New-merchant registration lives on its own `/register` route (not inside the merchant dashboard); I18nProvider sits in `__root.tsx` so every route shares one language context.
 - Refunds live in `refund_orders`; merchants request them via `create_refund` RPC (status PROCESSING). Fee returned pro-rata, net deducted = refund − fee; failed refunds deduct nothing. Order status (paid/refunding/partial/refunded) is derived client-side in `src/lib/orders.ts`.

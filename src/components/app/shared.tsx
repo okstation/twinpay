@@ -18,12 +18,13 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function downloadStatementCsv(orders: Order[]) {
   const rows: (string | number)[][] = [
-    ["order_no", "created_at", "outlet", "terminal_type", "terminal_id", "channel", "currency", "amount", "merchant_rate", "fee", "fee_net_of_gst", "gst_9pct", "net_amount", "status"],
+    ["order_no", "created_at", "outlet", "terminal_type", "terminal_id", "channel", "currency", "amount", "merchant_rate", "fee", "fee_net_of_gst", "gst_9pct", "net_amount", "status", "service_fee_rate", "fixed_fee", "service_fee_amount"],
     ...orders.map((o) => {
       const net = Math.round((o.merchant_fee_amt / 1.09) * 100) / 100;
       return [o.order_no, o.created_at ?? "", o.outlet_name ?? "", o.terminal_type, o.terminal_id ?? "", o.channel_code, o.tx_currency,
         o.tx_amount.toFixed(2), (o.snap_merchant_rate * 100).toFixed(2) + "%", o.merchant_fee_amt.toFixed(2), net.toFixed(2),
-        (o.merchant_fee_amt - net).toFixed(2), o.merchant_net_amt.toFixed(2), o.settlement_status];
+        (o.merchant_fee_amt - net).toFixed(2), o.merchant_net_amt.toFixed(2), o.settlement_status,
+        (o.snap_service_fee_rate * 100).toFixed(2) + "%", o.snap_fixed_fee.toFixed(2), o.service_fee_amt.toFixed(2)];
     }),
   ];
   const blob = new Blob(["\ufeff" + toCsv(rows)], { type: "text/csv;charset=utf-8" });

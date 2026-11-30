@@ -61,7 +61,10 @@ function Body({ order: o, t }: { order: Order; t: ReturnType<typeof useI18n>["t"
           ))}
         </dl>
         <div className="rounded-xl bg-muted p-4 text-xs text-muted-foreground tabular-nums space-y-1">
-          <p className="flex justify-between"><span>{t("fee")} ({(o.snap_merchant_rate * 100).toFixed(2)}%)</span><span>{o.merchant_fee_amt.toFixed(2)} {o.tx_currency}</span></p>
+          <p className="flex justify-between gap-3"><span>{t("merchantRate")} ({(o.snap_merchant_rate * 100).toFixed(2)}%)</span><span>{(o.merchant_fee_amt - o.service_fee_amt).toFixed(2)} {o.tx_currency}</span></p>
+          <p className="flex justify-between gap-3"><span>{t("serviceRate")} ({(o.snap_service_fee_rate * 100).toFixed(2)}%)</span><span>{(o.service_fee_amt - o.snap_fixed_fee).toFixed(2)} {o.tx_currency}</span></p>
+          <p className="flex justify-between gap-3"><span>{t("fixedServiceFee")}</span><span>{o.snap_fixed_fee.toFixed(2)} {o.tx_currency}</span></p>
+          <p className="flex justify-between gap-3 font-semibold text-foreground"><span>{t("totalMerchantFee")}</span><span>{o.merchant_fee_amt.toFixed(2)} {o.tx_currency}</span></p>
           <p className="flex justify-between"><span>{t("feeNet")}</span><span>{g.net.toFixed(2)}</span></p>
           <p className="flex justify-between"><span>{t("gst")}</span><span>{g.gst.toFixed(2)}</span></p>
         </div>
