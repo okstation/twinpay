@@ -30,7 +30,7 @@ export function AgentView() {
       </section>
       <BentoCard title={t("profitBreakdown")} className="md:col-span-4">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-sm tabular-nums">
+          <table className="w-full min-w-[960px] text-sm tabular-nums">
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted-foreground">
                 <th className="py-2 font-medium">{t("orderNo")}</th>
@@ -38,6 +38,7 @@ export function AgentView() {
                 <th className="py-2 font-medium">{t("channel")}</th>
                 <th className="py-2 text-right font-medium">{t("principal")}</th>
                 <th className="py-2 text-right font-medium">{t("upstreamCost")}</th>
+                <th className="px-4 py-2 text-right font-medium">{t("serviceFee")}</th>
                 <th className="py-2 text-right font-medium">{t("merchantRate")}</th>
                 <th className="py-2 text-right font-medium">{t("agentEarn")}</th>
               </tr>
@@ -50,7 +51,8 @@ export function AgentView() {
                   <td className="py-2.5 text-foreground">{o.channel_code}</td>
                   <td className="py-2.5 text-right font-semibold text-foreground">{o.tx_amount.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">{o.tx_currency}</span></td>
                   <td className="py-2.5 text-right text-muted-foreground">{(o.snap_upstream_rate * 100).toFixed(2)}% · {o.upstream_fee_amt.toFixed(2)}</td>
-                  <td className="py-2.5 text-right text-muted-foreground">{(o.snap_merchant_rate * 100).toFixed(2)}% · {o.merchant_fee_amt.toFixed(2)}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-foreground">{o.merchant_fee_amt.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">{o.tx_currency}</span></td>
+                  <td className="py-2.5 text-right text-muted-foreground">{(o.snap_merchant_rate * 100).toFixed(2)}%</td>
                   <td className="py-2.5 text-right font-semibold text-success">+{o.agent_profit_amt.toFixed(2)}</td>
                 </tr>
               ))}

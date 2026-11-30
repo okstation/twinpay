@@ -11,6 +11,8 @@ export const Route = createFileRoute("/register")({
       { name: "description", content: "Apply for Singapore payment acceptance with your ACRA UEN and settlement bank." },
       { property: "og:title", content: "Register as a merchant — LionPay Split" },
       { property: "og:description", content: "Apply for Singapore payment acceptance with your ACRA UEN and settlement bank." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: RegisterPage,

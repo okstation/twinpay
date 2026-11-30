@@ -107,6 +107,7 @@ const dict = {
   merchantCol: { "zh-Hans": "商户", en: "Merchant" },
   principal: { "zh-Hans": "交易本金", en: "Principal" },
   upstreamCost: { "zh-Hans": "上游底价", en: "Upstream cost" },
+  serviceFee: { "zh-Hans": "服务费", en: "Service fee" },
   merchantRate: { "zh-Hans": "商户费率", en: "Merchant rate" },
   agentEarn: { "zh-Hans": "代理商净赚", en: "Agent earns" },
   approve: { "zh-Hans": "一键审核通过并分发上游", en: "Approve & route upstream" },
