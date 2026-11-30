@@ -26,8 +26,8 @@ export function AgentView() {
       {foreignVolumes.length > 0 && <div className="flex gap-6 px-1 text-xs text-muted-foreground md:col-span-4">{foreignVolumes.map(v => <span key={v.currency}>{v.currency} GMV · {v.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>)}</div>}
       <BentoCard title={t("profitBreakdown")} className="md:col-span-4">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1180px] table-fixed text-sm tabular-nums">
-            <colgroup><col className="w-[185px]" /><col className="w-[205px]" /><col className="w-[145px]" /><col className="w-[115px]" /><col className="w-[120px]" /><col className="w-[135px]" /><col className="w-[135px]" /><col className="w-[130px]" /></colgroup>
+          <table className="w-full min-w-[1100px] table-fixed text-sm tabular-nums">
+            <colgroup><col className="w-[170px]" /><col className="w-[185px]" /><col className="w-[140px]" /><col className="w-[105px]" /><col className="w-[110px]" /><col className="w-[125px]" /><col className="w-[135px]" /><col className="w-[130px]" /></colgroup>
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted-foreground">
                 <th className="py-2 font-medium">{t("orderNo")}</th>
