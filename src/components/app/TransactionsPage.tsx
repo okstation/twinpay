@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
-import { orderStatus, refundTotals, refundable, type OrderStatus } from "@/lib/orders";
+import { orderStatus, refundTotals, type OrderStatus } from "@/lib/orders";
 import { toCsv } from "@/lib/split";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,6 @@ export function TransactionsPage() {
   const empty = { from: "", to: "", channel: "", status: "", q: "", mno: "", uno: "" };
   const [form, setForm] = useState({ ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, (search as Record<string, string | undefined>)[k] ?? ""])) });
   const [detail, setDetail] = useState<Order | null>(null);
-  const [refundRow, setRefundRow] = useState<Row | null>(null);
   const [widths, setWidths] = useState(DEFAULT_WIDTHS);
   const resize = (i: number, w: number) => setWidths((ws) => ws.map((x, j) => (j === i ? Math.max(48, w) : x)));
 
@@ -164,7 +163,6 @@ export function TransactionsPage() {
                   <td className="text-muted-foreground">{fmtTime(o.created_at)}</td>
                   <td className="text-muted-foreground" title={o.remark ?? undefined}>{o.remark ?? "—"}</td>
                   <td className="sticky right-0 bg-card text-center">
-                    <button onClick={() => setRefundRow(o)} disabled={refundable(o.tx_amount, o) <= 0} className="mr-3 text-xs font-semibold text-destructive disabled:cursor-not-allowed disabled:opacity-40">{t("txApplyRefund")}</button>
                     <button onClick={() => setDetail(o)} className="text-xs font-semibold text-primary">{t("txDetail")}</button>
                   </td>
                 </tr>
@@ -176,76 +174,6 @@ export function TransactionsPage() {
         <p className="px-5 py-3 text-[11px] text-muted-foreground">{t("gstNote")}</p>
       </BentoCard>
       <SplitDrawer order={detail} onClose={() => setDetail(null)} />
-      <RefundDialog row={refundRow} onClose={() => setRefundRow(null)} />
     </div>
-  );
-}
-
-function RefundDialog({ row, onClose }: { row: Row | null; onClose: () => void }) {
-  const { t } = useI18n();
-  const qc = useQueryClient();
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
-  const [err, setErr] = useState<{ amount?: string | undefined; reason?: string | undefined }>({});
-  const max = row ? refundable(row.tx_amount, row) : 0;
-  const m = useMutation({
-    mutationFn: async (v: { amount: number; reason: string }) => {
-      if (!row) throw new Error("Order missing");
-      const { error } = await supabase.rpc("create_refund", { p_merchant_code: CURRENT_MERCHANT_CODE, p_order_no: row.order_no, p_amount: v.amount, p_reason: v.reason });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["merchant-refunds"] });
-      toast.success(t("rfSubmitted"));
-      close();
-    },
-    onError: () => toast.error(t("rfSubmitFail")),
-  });
-  const close = () => { setAmount(""); setReason(""); setErr({}); onClose(); };
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const a = Number(amount);
-    const next = {
-      amount: !/^\d+(\.\d{1,2})?$/.test(amount) || a <= 0 || a > max ? t("rfAmtInvalid") : undefined,
-      reason: reason.trim().length < 2 ? t("rfReasonInvalid") : undefined,
-    };
-    setErr(next);
-    if (!next.amount && !next.reason) m.mutate({ amount: a, reason: reason.trim() });
-  };
-  return (
-    <Dialog open={!!row} onOpenChange={(o) => !o && close()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><RotateCcw className="size-4" />{t("rfDialogTitle")}</DialogTitle>
-          <DialogDescription className="tabular-nums">{row?.order_no} · {row?.merchant_order_no}</DialogDescription>
-        </DialogHeader>
-        {row && (
-          <form id="refund-form" onSubmit={submit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted p-4 text-xs text-muted-foreground">
-              <div><p>{t("txOrderAmt")}</p><Money value={row.tx_amount} currency={row.tx_currency} size="sm" /></div>
-              <div><p>{t("rfMax")}</p><Money value={max} currency={row.tx_currency} size="sm" /></div>
-            </div>
-            <label className="grid gap-1.5 text-sm font-medium text-foreground">{t("rfAmt")} <span className="sr-only">*</span>
-              <div className="flex gap-2">
-                <input inputMode="decimal" aria-label={t("rfAmt")} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className={inputCls} />
-                <button type="button" onClick={() => setAmount(max.toFixed(2))} className="shrink-0 rounded-lg border border-border px-3 text-xs">{t("rfFull")}</button>
-              </div>
-              {err.amount && <span className="text-xs text-destructive">{err.amount}</span>}
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium text-foreground">{t("rfReason")}
-              <textarea aria-label={t("rfReason")} value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} rows={3} className={cn(inputCls, "h-auto py-2")} />
-              {err.reason && <span className="text-xs text-destructive">{err.reason}</span>}
-            </label>
-            <p className="text-[11px] text-muted-foreground">{t("rfFeeNote")}</p>
-          </form>
-        )}
-        <DialogFooter>
-          <button type="button" onClick={close} className="h-9 rounded-lg border border-border px-4 text-sm">{t("cancel")}</button>
-          <button type="submit" form="refund-form" disabled={m.isPending} className="inline-flex h-9 items-center gap-2 rounded-lg bg-destructive px-4 text-sm font-semibold text-destructive-foreground">
-            {m.isPending && <Loader2 className="size-4 animate-spin" />}{t("rfSubmit")}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
