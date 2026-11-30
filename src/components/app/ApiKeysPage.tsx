@@ -15,7 +15,7 @@ const L = {
     sub: "为商户自建销售系统 / 网上商城对接平台收单接口提供凭证、回调与安全配置。",
     live: "生产环境", sandbox: "沙箱联调", docs: "API 文档",
     cred: "API 凭证", appId: "App ID（商户应用标识）", secret: "API Secret Key（通信签名密钥）", gateway: "API 网关地址", sign: "签名算法",
-    regen: "重新生成", regenTitle: "确认重新生成密钥？", regenDesc: "旧密钥将立即失效，商户销售系统需同步更新配置，否则在线收款请求会被拒绝。", cancel: "取消", confirm: "确认重新生成", regenDone: "新密钥已生成，请更新销售系统配置",
+    regen: "重新生成", regenTitle: "确认重新生成密钥？", regenDesc: "旧密钥将立即失效，商户销售系统需同步更新配置，否则在线收款请求会被拒绝。", cancel: "取消", confirm: "确认重新生成", typeReset: "请输入 RESET 以确认：", ipDelTitle: "确认移除该 IP？", ipDelDesc: "移除后，来自该服务器的收款与退款请求将被拒绝。", ipDel: "确认移除", hookTitle: "确认修改回调地址？", hookDesc: "保存后，支付与退款通知将推送到新地址，请确认服务器已就绪。", hookOk: "确认保存", noChange: "回调地址没有变化", liveWarn: "当前为生产环境，操作会立即影响线上收款。", regenDone: "新密钥已生成，请更新销售系统配置",
     hooks: "Webhook 回调配置", payUrl: "支付结果通知地址", refundUrl: "退款结果通知地址", whsec: "Webhook 验签密钥", save: "保存", saved: "回调地址已保存", ping: "发送测试", needHttps: "地址须以 https:// 开头", pingOk: "测试通知已发出，商户服务器返回 200 OK",
     ip: "服务器 IP 白名单", ipHint: "仅白名单内的出网 IPv4 地址可调用收款与退款接口。", addIp: "添加", badIp: "请输入有效的 IPv4 地址", dupIp: "该 IP 已存在",
     logs: "最近推送日志", time: "时间", event: "事件", endpoint: "通知地址", status: "响应", dur: "耗时", retry: "重试", view: "查看报文", payload: "推送报文",
@@ -26,7 +26,7 @@ const L = {
     sub: "Credentials, callbacks and security settings for connecting your POS or online store to our acquiring API.",
     live: "Live", sandbox: "Sandbox", docs: "API docs",
     cred: "API credentials", appId: "App ID", secret: "API secret key", gateway: "API gateway", sign: "Signature",
-    regen: "Regenerate", regenTitle: "Regenerate secret key?", regenDesc: "The old key stops working immediately. Update your sales system or live payment requests will be rejected.", cancel: "Cancel", confirm: "Regenerate", regenDone: "New key generated — update your sales system",
+    regen: "Regenerate", regenTitle: "Regenerate secret key?", regenDesc: "The old key stops working immediately. Update your sales system or live payment requests will be rejected.", cancel: "Cancel", confirm: "Regenerate", typeReset: "Type RESET to confirm:", ipDelTitle: "Remove this IP?", ipDelDesc: "Payment and refund requests from this server will be rejected.", ipDel: "Remove", hookTitle: "Change webhook URLs?", hookDesc: "Notifications will go to the new URLs. Make sure your server is ready.", hookOk: "Save", noChange: "Webhook URLs unchanged", liveWarn: "Live environment — this affects real payments immediately.", regenDone: "New key generated — update your sales system",
     hooks: "Webhooks", payUrl: "Payment notify URL", refundUrl: "Refund notify URL", whsec: "Webhook signing secret", save: "Save", saved: "Webhook URLs saved", ping: "Send test", needHttps: "URL must start with https://", pingOk: "Test sent — merchant server replied 200 OK",
     ip: "Server IP allowlist", ipHint: "Only allowlisted outbound IPv4 addresses can call payment and refund APIs.", addIp: "Add", badIp: "Enter a valid IPv4 address", dupIp: "IP already added",
     logs: "Recent deliveries", time: "Time", event: "Event", endpoint: "Endpoint", status: "Response", dur: "Duration", retry: "Retries", view: "Payload", payload: "Delivery payload",
@@ -76,6 +76,10 @@ export function ApiKeysPage() {
   const [ipInput, setIpInput] = useState("");
   const [logOpen, setLogOpen] = useState<(typeof LOGS)[number] | null>(null);
   const [docsOpen, setDocsOpen] = useState(false);
+  const [resetTyped, setResetTyped] = useState("");
+  const [ipToRemove, setIpToRemove] = useState<string | null>(null);
+  const [savedUrls, setSavedUrls] = useState(urls);
+  const [hookConfirm, setHookConfirm] = useState(false);
 
   const secret = secrets[env];
   const gateway = env === "live" ? "https://api.lionpay.sg/v1" : "https://sandbox-api.lionpay.sg/v1";
@@ -125,12 +129,12 @@ export function ApiKeysPage() {
               <div className="min-w-0"><p className="mb-1.5 text-xs text-muted-foreground">{c.gateway}</p><CodeField value={gateway} /></div>
               <div><p className="mb-1.5 text-xs text-muted-foreground">{c.sign}</p><span className="inline-flex h-9 items-center rounded-lg bg-indigo-50 px-3 font-mono text-xs font-medium text-indigo-700">HMAC-SHA256</span></div>
             </div>
-            <Button variant="outline" size="sm" className="text-rose-600 hover:text-rose-700" onClick={() => setConfirmOpen(true)}><RefreshCw className="size-4" />{c.regen}</Button>
+            <Button variant="outline" size="sm" className="text-rose-600 hover:text-rose-700" onClick={() => { setResetTyped(""); setConfirmOpen(true); }}><RefreshCw className="size-4" />{c.regen}</Button>
           </div>
         </BentoCard>
 
         <BentoCard title={c.hooks} action={<Webhook className="size-4 text-muted-foreground" />}>
-          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (![urls.pay, urls.refund].every((u) => u.startsWith("https://"))) { toast.error(c.needHttps); return; } toast.success(c.saved); }}>
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (![urls.pay, urls.refund].every((u) => u.startsWith("https://"))) { toast.error(c.needHttps); return; } if (urls.pay === savedUrls.pay && urls.refund === savedUrls.refund) { toast.info(c.noChange); return; } setHookConfirm(true); }}>
             {(["pay", "refund"] as const).map((k) => (
               <div key={k}><label htmlFor={`url-${k}`} className="mb-1.5 block text-xs text-muted-foreground">{k === "pay" ? c.payUrl : c.refundUrl}</label>
                 <div className="flex gap-2">
@@ -152,7 +156,7 @@ export function ApiKeysPage() {
         <div className="flex flex-wrap items-center gap-2">
           {ips.map((ip) => (
             <span key={ip} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-slate-50 py-1 pl-3 pr-1.5 font-mono text-xs">
-              {ip}<button aria-label={`remove ${ip}`} onClick={() => setIps(ips.filter((x) => x !== ip))} className="rounded-full p-0.5 text-muted-foreground hover:bg-slate-200 hover:text-foreground"><X className="size-3" /></button>
+              {ip}<button aria-label={`remove ${ip}`} onClick={() => setIpToRemove(ip)} className="rounded-full p-0.5 text-muted-foreground hover:bg-slate-200 hover:text-foreground"><X className="size-3" /></button>
             </span>
           ))}
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addIp(); }}>
@@ -188,9 +192,42 @@ export function ApiKeysPage() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>{c.regenTitle}</DialogTitle><DialogDescription>{c.regenDesc}</DialogDescription></DialogHeader>
+          {env === "live" && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{c.liveWarn}</p>}
+          <label htmlFor="reset-confirm" className="text-xs text-muted-foreground">{c.typeReset}</label>
+          <Input id="reset-confirm" autoComplete="off" className="font-mono" value={resetTyped} onChange={(e) => setResetTyped(e.target.value)} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>{c.cancel}</Button>
-            <Button variant="destructive" onClick={() => { setSecrets({ ...secrets, [env]: `${p}_sk_${rand(28)}` }); setReveal(true); setConfirmOpen(false); toast.success(c.regenDone); }}>{c.confirm}</Button>
+            <Button variant="destructive" disabled={resetTyped.trim() !== "RESET"} onClick={() => { setSecrets({ ...secrets, [env]: `${p}_sk_${rand(28)}` }); setReveal(true); setConfirmOpen(false); toast.success(c.regenDone); }}>{c.confirm}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!ipToRemove} onOpenChange={(o) => !o && setIpToRemove(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{c.ipDelTitle}</DialogTitle><DialogDescription>{c.ipDelDesc}</DialogDescription></DialogHeader>
+          <p className="rounded-lg bg-muted px-3 py-2 font-mono text-sm">{ipToRemove}</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIpToRemove(null)}>{c.cancel}</Button>
+            <Button variant="destructive" onClick={() => { setIps(ips.filter((x) => x !== ipToRemove)); setIpToRemove(null); }}>{c.ipDel}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={hookConfirm} onOpenChange={setHookConfirm}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{c.hookTitle}</DialogTitle><DialogDescription>{c.hookDesc}</DialogDescription></DialogHeader>
+          <ul className="space-y-2 text-xs">
+            {(["pay", "refund"] as const).filter((k) => urls[k] !== savedUrls[k]).map((k) => (
+              <li key={k} className="space-y-1 rounded-lg bg-muted/60 px-3 py-2">
+                <p className="text-muted-foreground">{k === "pay" ? c.payUrl : c.refundUrl}</p>
+                <p className="break-all font-mono text-muted-foreground line-through">{savedUrls[k]}</p>
+                <p className="break-all font-mono font-semibold text-foreground">{urls[k]}</p>
+              </li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setHookConfirm(false)}>{c.cancel}</Button>
+            <Button onClick={() => { setSavedUrls(urls); setHookConfirm(false); toast.success(c.saved); }}>{c.hookOk}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

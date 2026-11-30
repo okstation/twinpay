@@ -1,0 +1,123 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { agentOverviewQuery } from "@/lib/merchant-queries";
+import { useI18n } from "@/lib/i18n";
+import { BentoCard } from "./Card";
+import { Money } from "./Money";
+
+const L = {
+  "zh-Hans": {
+    todayGmv: "今日交易流水", monthGmv: "本月交易流水", orders: "累计成功笔数", avg: "平均客单价", profit: "平台总利润",
+    feeProfit: "交易分润", fxProfit: "汇差收益", merchants: "商户概况", active: "在营商户", pending: "进件审核中", trading: "近 30 天有交易",
+    trend: "近 14 天流水与平台分润", gmv: "流水", earn: "分润", channels: "支付通道贡献", share: "流水占比", top: "商户贡献排行", count: "笔", none: "暂无数据",
+  },
+  en: {
+    todayGmv: "Today's volume", monthGmv: "Month-to-date volume", orders: "Successful payments", avg: "Average ticket", profit: "Platform profit",
+    feeProfit: "Fee spread", fxProfit: "FX spread", merchants: "Merchants", active: "Active", pending: "In review", trading: "Traded in 30 days",
+    trend: "Volume vs platform profit · 14 days", gmv: "Volume", earn: "Profit", channels: "Channel contribution", share: "Share", top: "Top merchants", count: "payments", none: "No data yet",
+  },
+};
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export function AgentBoard() {
+  const { lang } = useI18n();
+  const c = L[lang];
+  const { data } = useSuspenseQuery(agentOverviewQuery());
+  const orders = data.orders.filter((o) => o.tx_currency === "SGD");
+  const now = new Date();
+  const today = dayKey(now);
+  const monthPrefix = today.slice(0, 7);
+  const sum = (xs: typeof orders, f: (o: (typeof orders)[number]) => number) => xs.reduce((s, o) => s + f(o), 0);
+  const byDay = (o: (typeof orders)[number]) => (o.created_at ? dayKey(new Date(o.created_at)) : "");
+  const todayGmv = sum(orders.filter((o) => byDay(o) === today), (o) => o.tx_amount);
+  const monthGmv = sum(orders.filter((o) => byDay(o).startsWith(monthPrefix)), (o) => o.tx_amount);
+  const totalGmv = sum(orders, (o) => o.tx_amount);
+  const feeProfit = sum(orders, (o) => o.agent_profit_amt);
+  const fxProfit = data.withdrawals.reduce((s, w) => s + (w.base_fx_rate ? w.fx_profit_amt / w.base_fx_rate : 0), 0);
+
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(now); d.setDate(d.getDate() - (13 - i));
+    const k = dayKey(d);
+    const xs = orders.filter((o) => byDay(o) === k);
+    return { k, label: k.slice(5), gmv: sum(xs, (o) => o.tx_amount), earn: sum(xs, (o) => o.agent_profit_amt) };
+  });
+  const maxGmv = Math.max(1, ...days.map((d) => d.gmv));
+  const maxEarn = Math.max(1, ...days.map((d) => d.earn));
+
+  const channels = [...new Set(orders.map((o) => o.channel_code))].map((ch) => {
+    const xs = orders.filter((o) => o.channel_code === ch);
+    return { ch, gmv: sum(xs, (o) => o.tx_amount), earn: sum(xs, (o) => o.agent_profit_amt), n: xs.length };
+  }).sort((a, b) => b.gmv - a.gmv);
+
+  const since = now.getTime() - 30 * 86400000;
+  const tradingIds = new Set(orders.filter((o) => o.created_at && new Date(o.created_at).getTime() >= since).map((o) => o.merchant_id));
+  const top = data.merchants.map((m) => {
+    const xs = orders.filter((o) => o.merchant_id === m.id);
+    return { name: m.merchant_name, code: m.merchant_code, gmv: sum(xs, (o) => o.tx_amount), earn: sum(xs, (o) => o.agent_profit_amt), n: xs.length };
+  }).filter((m) => m.n > 0).sort((a, b) => b.gmv - a.gmv).slice(0, 5);
+
+  const kpis = [
+    { k: c.todayGmv, v: todayGmv },
+    { k: c.monthGmv, v: monthGmv },
+    { k: c.avg, v: orders.length ? totalGmv / orders.length : 0 },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+      {kpis.map((s) => <BentoCard key={s.k} title={s.k}><Money value={s.v} currency="SGD" size="md" /></BentoCard>)}
+      <BentoCard title={c.orders}><p className="text-xl font-bold tabular-nums text-foreground">{orders.length.toLocaleString("en-US")} <span className="text-sm font-medium text-muted-foreground">{c.count}</span></p></BentoCard>
+
+      <section className="rounded-2xl bg-gradient-ink p-6 text-ink-foreground shadow-dock md:col-span-2">
+        <p className="text-sm text-ink-foreground/70">{c.profit}</p>
+        <div className="mt-2"><Money value={feeProfit + fxProfit} currency="SGD" size="lg" inverse /></div>
+        <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+          <div><p className="text-ink-foreground/60">{c.feeProfit}</p><Money value={feeProfit} currency="SGD" size="sm" inverse /></div>
+          <div><p className="text-ink-foreground/60">{c.fxProfit}</p><Money value={fxProfit} currency="SGD" size="sm" inverse /></div>
+        </div>
+      </section>
+      <BentoCard title={c.merchants} className="md:col-span-2">
+        <div className="grid grid-cols-3 gap-3 tabular-nums">
+          {[[c.active, data.merchants.filter((m) => m.kyc_status === "ACTIVE").length], [c.pending, data.merchants.filter((m) => m.kyc_status === "PENDING" || m.kyc_status === "UPSTREAM_REVIEW").length], [c.trading, tradingIds.size]].map(([k, v]) => (
+            <div key={String(k)} className="min-w-0"><p className="text-2xl font-bold text-foreground">{v}</p><p className="truncate text-xs text-muted-foreground">{k}</p></div>
+          ))}
+        </div>
+      </BentoCard>
+
+      <BentoCard title={c.trend} className="md:col-span-4" action={<div className="flex gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />{c.gmv}</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" />{c.earn}</span></div>}>
+        <div className="flex h-48 items-end gap-1.5" role="img" aria-label={c.trend}>
+          {days.map((d) => (
+            <div key={d.k} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${d.k} · ${c.gmv} ${d.gmv.toFixed(2)} · ${c.earn} ${d.earn.toFixed(2)}`}>
+              <div className="flex h-40 w-full items-end justify-center gap-0.5">
+                <div className="w-1/2 rounded-t bg-primary/80" style={{ height: `${(d.gmv / maxGmv) * 100}%` }} />
+                <div className="w-1/3 rounded-t bg-success" style={{ height: `${(d.earn / maxEarn) * 100}%` }} />
+              </div>
+              <span className="text-[10px] tabular-nums text-muted-foreground">{d.label}</span>
+            </div>
+          ))}
+        </div>
+      </BentoCard>
+
+      <BentoCard title={c.channels} className="md:col-span-2">
+        {channels.length ? <ul className="space-y-3">
+          {channels.map((x) => (
+            <li key={x.ch} className="space-y-1">
+              <div className="flex justify-between gap-2 text-sm"><span className="truncate font-medium text-foreground">{x.ch}</span><span className="shrink-0 tabular-nums text-muted-foreground">{x.gmv.toFixed(2)} · <span className="text-success">+{x.earn.toFixed(2)}</span></span></div>
+              <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${totalGmv ? (x.gmv / totalGmv) * 100 : 0}%` }} /></div>
+            </li>
+          ))}
+        </ul> : <p className="text-sm text-muted-foreground">{c.none}</p>}
+      </BentoCard>
+      <BentoCard title={c.top} className="md:col-span-2">
+        {top.length ? <ol className="divide-y divide-border">
+          {top.map((m, i) => (
+            <li key={m.code} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm">
+              <span className="grid size-6 place-items-center rounded-full bg-muted text-xs font-semibold">{i + 1}</span>
+              <div className="min-w-0"><p className="truncate font-medium text-foreground">{m.name}</p><p className="text-xs tabular-nums text-muted-foreground">{m.code} · {m.n} {c.count}</p></div>
+              <div className="text-right tabular-nums"><p className="font-semibold text-foreground">{m.gmv.toFixed(2)}</p><p className="text-xs text-success">+{m.earn.toFixed(2)}</p></div>
+            </li>
+          ))}
+        </ol> : <p className="text-sm text-muted-foreground">{c.none}</p>}
+      </BentoCard>
+    </div>
+  );
+}

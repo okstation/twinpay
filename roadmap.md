@@ -11,3 +11,5 @@
 - [ ] Build signed sandbox order/query/refund APIs, replay protection and request logs.
 - [ ] Verify configuration and sandbox payment/refund flows end-to-end.
 - [ ] Connect production payments and external callbacks (waiting for upstream documentation and merchant authorization).
+- [x] Agent business board (KPIs, 14-day trend, channels, top merchants).
+- [x] Fee save safety: change diff + type merchant code; API page: RESET to regenerate key, confirm IP removal and webhook changes.

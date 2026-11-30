@@ -16,6 +16,7 @@ import { RefundsPage } from "@/components/app/RefundsPage";
 import { ApiKeysPage } from "@/components/app/ApiKeysPage";
 import { OutletsPage } from "@/components/app/OutletsPage";
 import { AgentView } from "@/components/app/AgentView";
+import { AgentBoard } from "@/components/app/AgentBoard";
 import { AgentMerchants } from "@/components/app/AgentMerchants";
 import { AgentSettlement } from "@/components/app/AgentSettlement";
 
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string; from?: string; to?: string; mno?: string; uno?: string } =>
     ({
       ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
-      ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "bank", "outlets", "refunds", "api", "merchants", "settlement"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
+      ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "bank", "outlets", "refunds", "api", "merchants", "settlement", "board"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
       ...(typeof search["q"] === "string" ? { q: search["q"] } : {}),
       ...(typeof search["channel"] === "string" ? { channel: search["channel"] } : {}),
       ...(typeof search["terminal"] === "string" ? { terminal: search["terminal"] } : {}),
@@ -80,9 +81,9 @@ function Dashboard() {
         <SideNav view={view} page={page} />
         <main className="min-w-0 flex-1 px-6 pb-32 pt-6">
           <h1 className="mb-5 text-2xl font-semibold tracking-tight text-foreground">
-            {view === "agent" ? t(page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", profile: "navProfile", bank: "navBank", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
+            {view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", profile: "navProfile", bank: "navBank", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
           </h1>
-          {view === "agent" ? (page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "profile" ? <ProfilePage /> : page === "bank" ? <BankPage /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <ApiKeysPage /> : <MerchantDashboard />}
+          {view === "agent" ? (page === "board" ? <AgentBoard /> : page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "profile" ? <ProfilePage /> : page === "bank" ? <BankPage /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <ApiKeysPage /> : <MerchantDashboard />}
         </main>
       </div>
       <Dock

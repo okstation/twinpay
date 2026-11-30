@@ -1,10 +1,10 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { ArrowLeftRight, Building2, IdCard, KeyRound, Landmark, LayoutGrid, Receipt, RotateCcw, Store, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Building2, IdCard, KeyRound, Landmark, LayoutGrid, Receipt, RotateCcw, Store, type LucideIcon } from "lucide-react";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type View = "merchant" | "agent";
-export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement";
+export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board";
 
 const route = getRouteApi("/");
 
@@ -20,6 +20,7 @@ const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]
     { key: "navApi", icon: KeyRound, page: "api" },
   ],
   agent: [
+    { key: "agentBoard", icon: BarChart3, page: "board" },
     { key: "profit", icon: LayoutGrid, page: "overview" },
     { key: "merchantsPricing", icon: Building2, page: "merchants" },
     { key: "settlement", icon: Landmark, page: "settlement" },

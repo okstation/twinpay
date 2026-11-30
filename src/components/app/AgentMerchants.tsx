@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { agentOverviewQuery } from "@/lib/merchant-queries";
 import { paymentFees, profitProjection } from "@/lib/split";
 import { useI18n } from "@/lib/i18n";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -100,6 +102,10 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
   const [volume, setVolume] = useState(100000);
   const [count, setCount] = useState(1000);
   const [amount, setAmount] = useState(500);
+  const [original, setOriginal] = useState<Record<string, Pricing>>({});
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const code = data.merchants.find((m) => m.id === merchant?.id)?.merchant_code ?? "";
 
   useEffect(() => {
     if (!merchant) return;
@@ -108,7 +114,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
       const f = data.fees.find((x) => x.merchant_id === merchant.id && x.channel_code === c);
       next[c] = f ? { upstream: f.upstream_cost_rate * 100, merchant: f.merchant_fee_rate * 100, fx: f.fx_markup_rate * 100, service: f.service_fee_rate * 100, fixed: f.fixed_fee } : (DEFAULTS[c] ?? ZERO);
     }
-    setRates(next);
+    setRates(next); setOriginal(next); setTyped(""); setConfirmOpen(false);
   }, [merchant, data.fees]);
 
   const cur = rates[channel] ?? DEFAULTS[channel] ?? ZERO;
@@ -121,6 +127,11 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
     return r && Object.values(r).every((v) => Number.isFinite(v) && v >= 0) && r.upstream <= 10 && r.merchant <= 10 && r.fx <= 5 && r.merchant >= r.upstream && r.merchant + r.service < 100;
   });
 
+  const FIELDS: [keyof Pricing, string][] = [["upstream", t("upstreamCost")], ["merchant", t("merchantRate")], ["service", t("serviceRate")], ["fixed", t("fixedServiceFee")], ["fx", t("fxMarkup")]];
+  const changes = CHANNELS.flatMap((c) => FIELDS.filter(([k]) => (original[c]?.[k] ?? 0) !== (rates[c]?.[k] ?? 0)).map(([k, label]) => ({ c, k, label, from: original[c]?.[k] ?? 0, to: rates[c]?.[k] ?? 0 })));
+  const fmt = (k: keyof Pricing, v: number) => (k === "fixed" ? v.toFixed(2) : `${v.toFixed(2)}%`);
+  const bigMove = changes.some((x) => x.k !== "fixed" && Math.abs(x.to - x.from) >= 0.5);
+
   const save = useMutation({
     mutationFn: async () => {
       if (!merchant) return;
@@ -131,7 +142,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
         if (error) throw error;
       }
     },
-    onSuccess: () => { invalidate(); toast.success(t("saved")); onClose(); },
+    onSuccess: () => { invalidate(); toast.success(t("saved")); setConfirmOpen(false); onClose(); },
     onError: () => toast.error(t("invalidFees")),
   });
 
@@ -158,9 +169,15 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
           <div className="space-y-3 border-t border-border pt-4">
             <RateField id="r-amount" label={`${t("paymentPreview")} (SGD)`} value={amount} unit="SGD" onChange={setAmount} />
             {preview ? <dl className="space-y-2 text-xs tabular-nums">
-              {([["upstreamFee", preview.upstreamFee], ["serviceFee", preview.serviceFee], ["totalMerchantFee", preview.merchantFee], ["netToMerchant", preview.merchantNet], ["agentEarn", preview.agentProfit]] as const).map(([key, value]) => (
-                <div key={key} className="flex justify-between gap-3"><dt className="text-muted-foreground">{t(key)}</dt><dd className="font-semibold text-foreground">{value.toFixed(2)} SGD</dd></div>
+              <p className="pt-1 text-[11px] font-medium text-muted-foreground">{t("merchantCharge")}</p>
+              {([[`${t("merchantRate")} ${cur.merchant.toFixed(2)}%`, preview.merchantFee - preview.serviceFee], [`${t("serviceRate")} ${cur.service.toFixed(2)}%`, Math.max(0, preview.serviceFee - cur.fixed)], [t("fixedServiceFee"), cur.fixed]] as const).map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-3"><dt className="text-muted-foreground">{label}</dt><dd className="text-foreground">{value.toFixed(2)} SGD</dd></div>
               ))}
+              <div className="flex justify-between gap-3 border-t border-border pt-2"><dt className="font-medium text-foreground">{t("totalMerchantFee")}</dt><dd className="font-semibold text-foreground">{preview.merchantFee.toFixed(2)} SGD</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("netToMerchant")}</dt><dd className="font-semibold text-foreground">{preview.merchantNet.toFixed(2)} SGD</dd></div>
+              <p className="pt-2 text-[11px] font-medium text-muted-foreground">{t("platformSide")}</p>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("upstreamCost")} {cur.upstream.toFixed(2)}% · {t("paidToUpstream")}</dt><dd className="text-foreground">−{preview.upstreamFee.toFixed(2)} SGD</dd></div>
+              <div className="flex justify-between gap-3"><dt className="font-medium text-foreground">{t("agentEarn")}</dt><dd className="font-semibold text-success">+{preview.agentProfit.toFixed(2)} SGD</dd></div>
             </dl> : <p role="alert" className="text-xs text-destructive">{t("invalidFees")}</p>}
           </div>
           <div className="rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
@@ -181,9 +198,34 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
             </div>
           </div>
           {!valid && <p role="alert" className="text-xs text-destructive">{t("invalidFees")}</p>}
-          <Button className="w-full" size="lg" onClick={() => save.mutate()} disabled={save.isPending || !valid}>
-            {save.isPending && <Loader2 className="animate-spin" />}{t("save")}
+          <Button className="w-full" size="lg" onClick={() => { setTyped(""); setConfirmOpen(true); }} disabled={save.isPending || !valid || changes.length === 0}>
+            {changes.length === 0 ? t("noFeeChanges") : `${t("save")} · ${changes.length}`}
           </Button>
+          <Dialog open={confirmOpen} onOpenChange={(o) => !save.isPending && setConfirmOpen(o)}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t("feeConfirmTitle")}</DialogTitle>
+                <DialogDescription>{merchant?.name} · {code}</DialogDescription>
+              </DialogHeader>
+              <ul className="max-h-60 space-y-1.5 overflow-y-auto text-sm tabular-nums">
+                {changes.map((x) => (
+                  <li key={`${x.c}-${x.k}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg bg-muted/60 px-3 py-2">
+                    <span className="min-w-0 truncate text-muted-foreground">{x.c} · {x.label}</span>
+                    <span><span className="text-muted-foreground line-through">{fmt(x.k, x.from)}</span> → <b className={x.to > x.from ? "text-success" : "text-destructive"}>{fmt(x.k, x.to)}</b></span>
+                  </li>
+                ))}
+              </ul>
+              {bigMove && <p role="alert" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t("feeBigMove")}</p>}
+              <label htmlFor="fee-confirm" className="text-xs text-muted-foreground">{t("typeToConfirm")} <b className="font-mono text-foreground">{code}</b></label>
+              <Input id="fee-confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={save.isPending}>{t("cancel")}</Button>
+                <Button onClick={() => save.mutate()} disabled={save.isPending || typed.trim() !== code || !code}>
+                  {save.isPending && <Loader2 className="animate-spin" />}{t("confirmSaveFees")}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </SheetContent>
     </Sheet>
