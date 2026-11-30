@@ -331,7 +331,7 @@ const dict = {
   payoutMethod: { "zh-Hans": "出款方式", en: "Payout method" },
   accountDetails: { "zh-Hans": "账户详情", en: "Account details" },
   registerEntry: { "zh-Hans": "新商户注册", en: "Register as merchant" },
-  registerTitle: { "zh-Hans": "开通 LionPay 新加坡收单", en: "Open a LionPay Singapore account" },
+  registerTitle: { "zh-Hans": "开通 TwinPay 新加坡收单", en: "Open a TwinPay Singapore account" },
   registerSub: { "zh-Hans": "提交公司 ACRA UEN 与收款银行信息，代理商审核通过后即分配上游子商户号并开通收款。", en: "Submit your ACRA UEN and settlement bank. Once approved, we assign an upstream sub-merchant ID and turn on payments." },
   backToDashboard: { "zh-Hans": "返回商户后台", en: "Back to dashboard" },
   hintUen: { "zh-Hans": "新加坡 ACRA 统一机构代码，如 202419882K / 53123456A / T09LL0001B", en: "ACRA UEN, e.g. 202419882K / 53123456A / T09LL0001B" },

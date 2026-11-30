@@ -86,7 +86,7 @@ export function TransactionsPage() {
     ]);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = `LionPay_transactions_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `TwinPay_transactions_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
   };

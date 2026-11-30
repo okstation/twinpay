@@ -30,7 +30,7 @@ export function downloadStatementCsv(orders: Order[]) {
   const blob = new Blob(["\ufeff" + toCsv(rows)], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `LionPay_statement_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `TwinPay_statement_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }

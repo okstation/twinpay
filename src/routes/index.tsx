@@ -48,9 +48,9 @@ export const Route = createFileRoute("/")({
     ]),
   head: () => ({
     meta: [
-      { title: "LionPay Split — 新加坡收单分账结算平台" },
+      { title: "TwinPay — 新加坡收单分账结算平台" },
       { name: "description", content: "Real-time split settlement, multi-currency balances and payouts for Singapore merchants: PayNow, Alipay+, Visa/Mastercard." },
-      { property: "og:title", content: "LionPay Split" },
+      { property: "og:title", content: "TwinPay" },
       { property: "og:description", content: "Real-time split settlement for Singapore merchants." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

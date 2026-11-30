@@ -19,10 +19,10 @@ export function Logo() {
     <div className="flex items-center gap-2.5">
       <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
         <rect width="32" height="32" rx="9" className="fill-primary" />
-        <path d="M11 9v14h10" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary-foreground" />
+        <path d="M9 9h14M16 9v14" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary-foreground" />
       </svg>
       <span className="text-[15px] font-semibold tracking-tight text-foreground">
-        LionPay <span className="text-muted-foreground font-medium">Split</span>
+        TwinPay
       </span>
     </div>
   );

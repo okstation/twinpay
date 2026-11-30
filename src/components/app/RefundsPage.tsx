@@ -39,7 +39,7 @@ function downloadRefundsCsv(rows: Refund[]) {
   ]);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-  a.download = `LionPay_refunds_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `TwinPay_refunds_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }

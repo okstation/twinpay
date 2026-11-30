@@ -13,7 +13,7 @@
 - [x] Add persistent bank accounts with separate add/edit actions, confirmed deletion, and coordinated desktop account list/details; desktop save, edit, cancellation, deletion and reload readback verified.
 - [x] Open development demo pages without login or manager/subaccount setup; keep real private data protected; unsigned-in local registration and document readback verified.
 - [x] Support five files each for business proof, premises photos and bank statements; signed-in submission of 15 files, owner-page readback and mobile layout verified.
-- [x] Singapore schema + demo data, LionPay Split brand, GST split, outlet filter
+- [x] Singapore schema + demo data, TwinPay brand, GST split, outlet filter
 - [x] Merchant Dashboard: black balance card (SGD/USD), pending/frozen cards, quick actions, 7-day POS vs online area chart, channel donut, latest 5 tx → split drawer
 - [x] Wise-style FX & payout drawer (60s lock, writes withdrawal_orders, available → frozen)
 - [x] Transactions center: outlet/terminal/status filters, CSV export, split-flow drawer

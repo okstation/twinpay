@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/register")({
   head: () => ({
     meta: [
-      { title: "Register as a merchant — LionPay Split" },
+      { title: "Register as a merchant — TwinPay" },
       { name: "description", content: "Apply for Singapore payment acceptance with your ACRA UEN and settlement bank." },
-      { property: "og:title", content: "Register as a merchant — LionPay Split" },
+      { property: "og:title", content: "Register as a merchant — TwinPay" },
       { property: "og:description", content: "Apply for Singapore payment acceptance with your ACRA UEN and settlement bank." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
