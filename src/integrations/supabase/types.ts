@@ -267,6 +267,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_outlet: {
+        Args: {
+          p_domain: string
+          p_merchant_code: string
+          p_outlet: string
+          p_pos_sn: string
+        }
+        Returns: undefined
+      }
       approve_merchant: { Args: { p_merchant_id: string }; Returns: string }
       confirm_payouts: { Args: never; Returns: number }
       create_withdrawal: {
@@ -348,6 +357,20 @@ export type Database = {
           p_merchant: number
           p_merchant_id: string
           p_upstream: number
+        }
+        Returns: undefined
+      }
+      update_merchant_phone: {
+        Args: { p_merchant_code: string; p_phone: string }
+        Returns: undefined
+      }
+      update_settlement_bank: {
+        Args: {
+          p_account_name: string
+          p_account_no: string
+          p_bank_name: string
+          p_merchant_code: string
+          p_swift: string
         }
         Returns: undefined
       }

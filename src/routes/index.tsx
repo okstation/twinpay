@@ -10,17 +10,20 @@ import { SideNav, type View, type MerchantPage } from "@/components/app/SideNav"
 import { Dock } from "@/components/app/Dock";
 import { MerchantDashboard } from "@/components/app/MerchantDashboard";
 import { TransactionsPage } from "@/components/app/TransactionsPage";
-import { KycPage } from "@/components/app/KycPage";
+import { PayoutsPage } from "@/components/app/PayoutsPage";
+import { ProfilePage } from "@/components/app/ProfilePage";
+import { OutletsPage } from "@/components/app/OutletsPage";
 import { AgentView } from "@/components/app/AgentView";
 import { AgentMerchants } from "@/components/app/AgentMerchants";
 import { AgentSettlement } from "@/components/app/AgentSettlement";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; outlet?: string; terminal?: string; status?: string } =>
+  validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string } =>
     ({
       ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
-      ...(typeof search["page"] === "string" && ["transactions", "kyc", "merchants", "settlement"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
-      ...(typeof search["outlet"] === "string" ? { outlet: search["outlet"] } : {}),
+      ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "outlets", "merchants", "settlement"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
+      ...(typeof search["q"] === "string" ? { q: search["q"] } : {}),
+      ...(typeof search["channel"] === "string" ? { channel: search["channel"] } : {}),
       ...(typeof search["terminal"] === "string" ? { terminal: search["terminal"] } : {}),
       ...(typeof search["status"] === "string" ? { status: search["status"] } : {}),
     }),
@@ -77,9 +80,9 @@ function Dashboard() {
         <SideNav view={view} page={page} />
         <main className="min-w-0 flex-1 px-6 pb-32 pt-6">
           <h1 className="mb-5 text-2xl font-semibold tracking-tight text-foreground">
-            {view === "agent" ? t(page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(page === "transactions" ? "transactions" : page === "kyc" ? "kycOutlets" : "overview")}
+            {view === "agent" ? t(page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", profile: "navProfile", outlets: "navOutlets" } as const)[page as "transactions"] ?? "navDashboard")}
           </h1>
-          {view === "agent" ? (page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "kyc" ? <KycPage /> : <MerchantDashboard />}
+          {view === "agent" ? (page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "profile" ? <ProfilePage /> : page === "outlets" ? <OutletsPage /> : <MerchantDashboard />}
         </main>
       </div>
       <Dock

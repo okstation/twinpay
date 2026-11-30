@@ -12,19 +12,36 @@ import { cn } from "@/lib/utils";
 
 type Bank = { bank_name?: string; account_no?: string };
 
-export function FxDrawer({ open, onOpenChange, available, markup, bank }: { open: boolean; onOpenChange: (o: boolean) => void; available: number; markup: number; bank: Bank }) {
+type FxProps = { available: number; markup: number; bank: Bank };
+
+export function FxDrawer({ open, onOpenChange, ...props }: FxProps & { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { t } = useI18n();
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>{t("startFx")}</SheetTitle>
+          <SheetDescription className="tabular-nums">{t("available")}: {props.available.toLocaleString("en-US", { minimumFractionDigits: 2 })} SGD</SheetDescription>
+        </SheetHeader>
+        <div className="px-4 pb-6">{open && <FxForm {...props} onDone={() => onOpenChange(false)} />}</div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export function FxForm({ available, markup, bank, onDone }: FxProps & { onDone?: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [amount, setAmount] = useState("1000");
   const [target, setTarget] = useState<FxTarget>("SGD");
   const [left, setLeft] = useState(60);
 
-  useEffect(() => { if (open) setLeft(60); }, [open, amount, target]);
+  useEffect(() => setLeft(60), [amount, target]);
   useEffect(() => {
-    if (!open || left <= 0) return;
+    if (left <= 0) return;
     const id = setTimeout(() => setLeft((l) => l - 1), 1000);
     return () => clearTimeout(id);
-  }, [open, left]);
+  }, [left]);
 
   const src = Number(amount) || 0;
   const q = quoteFx(src, target, markup);
@@ -39,19 +56,14 @@ export function FxDrawer({ open, onOpenChange, available, markup, bank }: { open
     onSuccess: (w) => {
       void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] });
       toast.success(t("payoutCreated"), { description: `${w.withdrawal_no} · ${w.target_payout_amt.toFixed(2)} ${w.target_currency}` });
-      onOpenChange(false);
+      onDone?.();
+      setLeft(60);
     },
     onError: () => toast.error(t("insufficient")),
   });
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>{t("startFx")}</SheetTitle>
-          <SheetDescription className="tabular-nums">{t("available")}: {available.toLocaleString("en-US", { minimumFractionDigits: 2 })} SGD</SheetDescription>
-        </SheetHeader>
-        <div className="space-y-3 px-4 pb-6">
+        <div className="space-y-3">
           <div className={cn("rounded-2xl border bg-card p-4", tooMuch ? "border-destructive" : "border-border")}>
             <label htmlFor="fx-amount" className="text-xs text-muted-foreground">{t("youSend")}</label>
             <div className="mt-1 flex items-center gap-2">
@@ -99,7 +111,5 @@ export function FxDrawer({ open, onOpenChange, available, markup, bank }: { open
             <Button className="w-full" size="lg" variant="outline" onClick={() => setLeft(60)}>{t("refresh")}</Button>
           )}
         </div>
-      </SheetContent>
-    </Sheet>
   );
 }

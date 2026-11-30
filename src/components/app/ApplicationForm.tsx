@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { BadgeCheck, Globe, Loader2, MonitorSmartphone, Store } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,63 +10,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 
-type Outlet = { outlet: string; pos_sn?: string; domain?: string };
-type Bank = { bank_name?: string; account_name?: string; account_no?: string; swift?: string; payout_method?: string };
 const MODES = ["POS", "ONLINE", "HYBRID"] as const;
 const BANKS = ["DBS Bank Singapore", "OCBC Bank", "UOB"];
 
-export function KycPage() {
-  const { t } = useI18n();
-  const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
-  const m = data.merchant;
-  const bank = (m.settlement_bank ?? {}) as Bank;
-  const outlets = (Array.isArray(m.outlets_and_terminals) ? m.outlets_and_terminals : []) as Outlet[];
-
-  const row = (label: string, value: string | null | undefined) => (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 text-sm">
-      <dt className="text-muted-foreground">{label}</dt><dd className="text-right font-medium tabular-nums text-foreground">{value ?? "—"}</dd>
-    </div>
-  );
-
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-      <BentoCard title={t("companyProfile")} className="md:col-span-7">
-        <div className="mb-4 flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-2xl bg-gradient-ink text-sm font-bold text-ink-foreground">MS</span>
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-foreground">{m.merchant_name}</p>
-            <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success"><BadgeCheck className="size-3" />{m.kyc_status}</span>
-          </div>
-        </div>
-        <dl className="divide-y divide-border">
-          {row(t("uen"), m.uen_number)}
-          {row(t("subMid"), m.upstream_sub_mid)}
-          {row(t("phone"), m.contact_phone)}
-          {row(t("bizMode"), m.business_type)}
-          {row(t("bank"), `${bank.bank_name ?? ""} · ${bank.account_no ?? ""}`)}
-          {row("SWIFT", bank.swift)}
-          {row(t("accountName"), bank.account_name)}
-        </dl>
-      </BentoCard>
-      <BentoCard title={t("outletsList")} className="md:col-span-5">
-        <ul className="space-y-2">
-          {outlets.map((o) => (
-            <li key={o.outlet} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border border-border p-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-muted text-muted-foreground">{o.domain ? <Globe className="size-4" /> : <Store className="size-4" />}</span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">{o.outlet}</p>
-                <p className="flex items-center gap-1 truncate text-xs tabular-nums text-muted-foreground"><MonitorSmartphone className="size-3" />{o.pos_sn ?? o.domain}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </BentoCard>
-      <ApplicationForm />
-    </div>
-  );
-}
-
-function ApplicationForm() {
+export function ApplicationForm() {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [mode, setMode] = useState<(typeof MODES)[number]>("HYBRID");

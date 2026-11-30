@@ -14,7 +14,7 @@ export const merchantDashboardQuery = (code: string) =>
         supabase.from("merchant_ledgers").select("*").eq("merchant_id", merchant.id).order("currency", { ascending: false }),
         supabase.from("payment_orders").select("*").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(500),
         supabase.from("merchant_fee_configs").select("*").eq("merchant_id", merchant.id),
-        supabase.from("withdrawal_orders").select("*").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(5),
+        supabase.from("withdrawal_orders").select("*").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(200),
       ]);
       if (ledgers.error) throw ledgers.error;
       if (orders.error) throw orders.error;
