@@ -22,7 +22,7 @@ export function Logo() {
       width={1153}
       height={294}
       alt="TwinPay"
-      className="mt-2 h-[36.8px] w-auto mix-blend-multiply"
+      className="self-end mb-0.5 h-[36.8px] w-auto mix-blend-multiply"
     />
   );
 }
