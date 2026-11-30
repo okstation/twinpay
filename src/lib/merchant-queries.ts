@@ -40,6 +40,16 @@ export const agentOverviewQuery = () =>
     },
   });
 
+export const feeChangeLogsQuery = () =>
+  queryOptions({
+    queryKey: ["fee-change-logs"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("fee_config_change_logs").select("*").order("effective_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+
 export const merchantRefundsQuery = (code: string) =>
   queryOptions({
     queryKey: ["merchant-refunds", code],

@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
+import { FeeChangeLog } from "./FeeChangeLog";
 
 const CHANNELS = ["PayNow QR", "Alipay+", "Visa / Mastercard"];
 type Pricing = { upstream: number; merchant: number; fx: number; service: number; fixed: number };
@@ -25,7 +26,7 @@ const kycStyle = (s: string) =>
 
 function useInvalidate() {
   const qc = useQueryClient();
-  return () => { void qc.invalidateQueries({ queryKey: ["agent-overview"] }); void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] }); };
+  return () => { void qc.invalidateQueries({ queryKey: ["agent-overview"] }); void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] }); void qc.invalidateQueries({ queryKey: ["fee-change-logs"] }); };
 }
 
 export function AgentMerchants() {
@@ -44,6 +45,7 @@ export function AgentMerchants() {
   });
 
   return (
+    <div className="space-y-4">
     <BentoCard>
       <ul className="divide-y divide-border">
         {data.merchants.map((m) => (
@@ -71,6 +73,8 @@ export function AgentMerchants() {
       </ul>
       <FeeDrawer merchant={editing} onClose={() => setEditing(null)} />
     </BentoCard>
+    <FeeChangeLog merchants={data.merchants} />
+    </div>
   );
 }
 

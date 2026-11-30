@@ -71,6 +71,13 @@
       "when": 1796060045494,
       "tag": "0009_private_api_sandbox",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796060254788,
+      "tag": "0010_fee_config_change_logs",
+      "breakpoints": true
     }
   ]
 }

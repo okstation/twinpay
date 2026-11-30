@@ -265,6 +265,47 @@ export type Database = {
           },
         ]
       }
+      fee_config_change_logs: {
+        Row: {
+          action: string
+          channel_code: string
+          effective_at: string
+          id: string
+          merchant_id: string | null
+          new_rates: Json
+          old_rates: Json | null
+          operator: string
+        }
+        Insert: {
+          action: string
+          channel_code: string
+          effective_at?: string
+          id?: string
+          merchant_id?: string | null
+          new_rates: Json
+          old_rates?: Json | null
+          operator: string
+        }
+        Update: {
+          action?: string
+          channel_code?: string
+          effective_at?: string
+          id?: string
+          merchant_id?: string | null
+          new_rates?: Json
+          old_rates?: Json | null
+          operator?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_config_change_logs_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       merchant_fee_configs: {
         Row: {
           channel_code: string

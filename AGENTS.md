@@ -37,3 +37,4 @@ use the editor.
 - Platform fees are treated as GST-inclusive (9%) when showing net fee vs GST.
 - New-merchant registration lives on its own `/register` route (not inside the merchant dashboard); I18nProvider sits in `__root.tsx` so every route shares one language context.
 - Refunds live in `refund_orders`; merchants request them via `create_refund` RPC (status PROCESSING). Fee returned pro-rata, net deducted = refund − fee; failed refunds deduct nothing. Order status (paid/refunding/partial/refunded) is derived client-side in `src/lib/orders.ts`.
+- Fee config changes are audited by the `merchant_fee_configs_audit` trigger into `fee_config_change_logs` (operator = JWT email or demo label), so every save path is logged without client code.
