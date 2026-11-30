@@ -14,14 +14,18 @@ import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 import { FeeChangeLog } from "./FeeChangeLog";
 
-const CHANNELS = ["PayNow QR", "Alipay+", "Visa / Mastercard"];
+const CHANNELS = ["PayNow QR", "Alipay+", "WeChat Pay", "云闪付", "Visa / Mastercard"];
 type Pricing = { upstream: number; merchant: number; fx: number; service: number; fixed: number };
 const ZERO: Pricing = { upstream: 0, merchant: 0, fx: 0, service: 0, fixed: 0 };
 const DEFAULTS: Record<string, Pricing> = {
   "PayNow QR": { ...ZERO, upstream: 0.6, merchant: 0.9, fx: 0.3 },
   "Alipay+": { ...ZERO, upstream: 2.2, merchant: 2.5, fx: 0.3 },
+  "WeChat Pay": { ...ZERO, upstream: 2.2, merchant: 2.5, fx: 0.3 },
+  "云闪付": { ...ZERO, upstream: 1.8, merchant: 2.2, fx: 0.3 },
   "Visa / Mastercard": { ...ZERO, upstream: 2.4, merchant: 2.8, fx: 0.3 },
 };
+
+const pct = (rate: number) => Math.round(rate * 1_000_000) / 10_000;
 
 const kycStyle = (s: string) =>
   s === "ACTIVE" ? "bg-success/10 text-success" : s === "REJECTED" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning";
@@ -112,7 +116,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
     const next: Record<string, Pricing> = {};
     for (const c of CHANNELS) {
       const f = data.fees.find((x) => x.merchant_id === merchant.id && x.channel_code === c);
-      next[c] = f ? { upstream: f.upstream_cost_rate * 100, merchant: f.merchant_fee_rate * 100, fx: f.fx_markup_rate * 100, service: f.service_fee_rate * 100, fixed: f.fixed_fee } : (DEFAULTS[c] ?? ZERO);
+      next[c] = f ? { upstream: pct(f.upstream_cost_rate), merchant: pct(f.merchant_fee_rate), fx: pct(f.fx_markup_rate), service: pct(f.service_fee_rate), fixed: f.fixed_fee } : (DEFAULTS[c] ?? ZERO);
     }
     setRates(next); setOriginal(next); setTyped(""); setConfirmOpen(false);
   }, [merchant, data.fees]);

@@ -39,6 +39,8 @@ const CHANNEL_STYLE: Record<string, string> = {
   "PayNow QR": "bg-chart-1/10 text-chart-1",
   "Alipay+": "bg-info/10 text-info",
   "Visa / Mastercard": "bg-warning/10 text-warning",
+  "WeChat Pay": "bg-success/10 text-success",
+  "云闪付": "bg-destructive/10 text-destructive",
 };
 
 export function ChannelBadge({ channel }: { channel: string }) {
