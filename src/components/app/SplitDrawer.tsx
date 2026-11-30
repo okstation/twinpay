@@ -3,6 +3,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useI18n } from "@/lib/i18n";
 import { splitLegs } from "@/lib/split";
 import { splitGst } from "@/lib/gst";
+import { cn } from "@/lib/utils";
 import { Money } from "./Money";
 import { StatusBadge, type Order } from "./shared";
 
@@ -14,6 +15,53 @@ export function SplitDrawer({ order, onClose }: { order: Order | null; onClose: 
         {order && <Body order={order} t={t} />}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** Compact split breakdown shown inline inside the transactions table's last column. */
+export function SplitInline({ order: o }: { order: Order }) {
+  const { t } = useI18n();
+  const s = splitLegs(o);
+  const g = splitGst(o.merchant_fee_amt);
+  const legs = [
+    { key: "net", label: t("netToMerchant"), leg: s.net, dot: "bg-success" },
+    { key: "up", label: t("upstreamFee"), leg: s.upstream, dot: "bg-info" },
+    { key: "pf", label: t("platformFee"), leg: s.platform, dot: "bg-warning" },
+  ];
+  const lines = [
+    { k: `${t("merchantRate")} ${(o.snap_merchant_rate * 100).toFixed(2)}%`, v: (o.merchant_fee_amt - o.service_fee_amt).toFixed(2) },
+    { k: `${t("serviceRate")} ${(o.snap_service_fee_rate * 100).toFixed(2)}%`, v: (o.service_fee_amt - o.snap_fixed_fee).toFixed(2) },
+    { k: t("fixedServiceFee"), v: o.snap_fixed_fee.toFixed(2) },
+    { k: t("totalMerchantFee"), v: o.merchant_fee_amt.toFixed(2), bold: true },
+    { k: t("feeNet"), v: g.net.toFixed(2) },
+    { k: t("gst"), v: g.gst.toFixed(2) },
+  ];
+  return (
+    <div className="space-y-2 whitespace-normal text-[11px] tabular-nums">
+      <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
+        {legs.map((l) => <div key={l.key} className={l.dot} style={{ width: `${Math.max(l.leg.pct, 1.5)}%` }} />)}
+      </div>
+      <ul className="space-y-1">
+        {legs.map((l) => (
+          <li key={l.key} className="flex items-baseline justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+              <span className={cn("size-1.5 shrink-0 rounded-full", l.dot)} />
+              <span className="truncate">{l.label}</span>
+              <span className="shrink-0 text-[10px]">{l.leg.pct.toFixed(1)}%</span>
+            </span>
+            <span className="shrink-0 font-semibold text-foreground">{l.leg.amount.toFixed(2)}</span>
+          </li>
+        ))}
+      </ul>
+      <dl className="space-y-0.5 border-t border-border/70 pt-1.5">
+        {lines.map((l) => (
+          <div key={l.k} className={cn("flex items-baseline justify-between gap-2", l.bold && "font-semibold text-foreground")}>
+            <dt className="truncate text-muted-foreground">{l.k}</dt>
+            <dd className="shrink-0">{l.v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
