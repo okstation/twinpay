@@ -4,7 +4,7 @@ export type Lang = "zh-Hans" | "en";
 
 const dict = {
   merchantView: { "zh-Hans": "商户端", en: "SG merchant view" },
-  agentView: { "zh-Hans": "商户 管理后端", en: "Agent console" },
+  agentView: { "zh-Hans": "商户管理后端", en: "Agent console" },
   simulate: { "zh-Hans": "闪电模拟收款 500 SGD", en: "Simulate 500 SGD" },
   overview: { "zh-Hans": "总览", en: "Overview" },
   transactions: { "zh-Hans": "分账账单", en: "Split statements" },
