@@ -12,6 +12,7 @@ import { MerchantDashboard } from "@/components/app/MerchantDashboard";
 import { TransactionsPage } from "@/components/app/TransactionsPage";
 import { PayoutsPage } from "@/components/app/PayoutsPage";
 import { AccountAccessNotice, AccountInformation, AccountSettings } from "@/components/app/AccountSettings";
+import { DEVELOPMENT_MODE } from "@/lib/development-mode";
 import { useAccountAccess } from "@/lib/account-queries";
 import { canAccessPage } from "@/lib/account-permissions";
 import { accountCopy } from "@/lib/account-copy";
@@ -64,7 +65,7 @@ function Dashboard() {
   const search = Route.useSearch();
   const { view = "merchant" } = search;
   const page = dashboardPage(view, search.page ?? "overview");
-  const allowed = !account.checking && (!account.signedIn || !!account.data) && canAccessPage(account.data ?? null, view, page === "bank" ? "payouts" : page);
+  const allowed = DEVELOPMENT_MODE || (!account.checking && (!account.signedIn || !!account.data) && canAccessPage(account.data ?? null, view, page === "bank" ? "payouts" : page));
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [ready, setReady] = useState(false);
@@ -86,7 +87,7 @@ function Dashboard() {
     onError: () => toast.error("Simulation failed, please retry"),
   });
 
-  if (!account.signedIn && !search.demo && !search.view && !search.page) return <WelcomePage />;
+  if (!DEVELOPMENT_MODE && !account.signedIn && !search.demo && !search.view && !search.page) return <WelcomePage />;
 
   return (
     <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>

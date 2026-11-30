@@ -15,9 +15,11 @@ import { BentoCard } from "./Card";
 import { RegistrationAccess, useApplicationSession } from "./RegistrationAccess";
 import { contactSchema, DOCUMENT_KINDS, documentCountLimit, validateDocument, type ApplicationDocument } from "@/lib/merchant-application";
 import { submitMerchantDetails } from "@/lib/merchant-application.functions";
+import { DEVELOPMENT_MODE, DEVELOPMENT_APPLICATIONS_KEY, type DevelopmentApplication } from "@/lib/development-mode";
+import { CURRENT_MERCHANT_CODE, merchantDashboardQuery } from "@/lib/merchant-queries";
 
 export function ApplicationForm() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const qc = useQueryClient();
   const [mode, setMode] = useState<string | null>(null);
   const [bankName, setBankName] = useState<string | null>(null);
@@ -31,6 +33,15 @@ export function ApplicationForm() {
 
   const mut = useMutation({
     mutationFn: async ({ payload, details }: { payload: NonNullable<ReturnType<typeof validateApplication>["payload"]>; details: ReturnType<typeof contactSchema.parse> }) => {
+      if (DEVELOPMENT_MODE) {
+        const baseline = await qc.ensureQueryData(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+        const documents = DOCUMENT_KINDS.flatMap(kind => (files[kind] ?? []).map(file => ({ kind, name: file.name, path: URL.createObjectURL(file), size: file.size, mime: file.type, uploaded_at: new Date().toISOString() })));
+        contactSchema.parse({ ...details, documents });
+        const code = `DEMO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+        const application: DevelopmentApplication = { ...baseline.merchant, id: crypto.randomUUID(), merchant_code: code, merchant_name: payload.p_name, uen_number: payload.p_uen, contact_phone: payload.p_phone, business_type: payload.p_business_type, kyc_status: "PENDING", application_owner_id: null, contact_name: details.contact_name, contact_email: details.contact_email, registered_address: details.registered_address, business_website: details.business_website, application_documents: documents, settlement_bank: payload.p_bank, created_at: new Date().toISOString() };
+        qc.setQueryData<DevelopmentApplication[]>(DEVELOPMENT_APPLICATIONS_KEY, rows => [...(rows ?? []), application]);
+        return code;
+      }
       if (!session || !payload.p_business_type || (payload.p_bank && !payload.p_bank.bank_name)) throw new Error("Sign in required");
       const documents: ApplicationDocument[] = [];
       try {
@@ -53,7 +64,7 @@ export function ApplicationForm() {
       }
     },
     onSuccess: (code) => {
-      window.__lovableEvents?.track?.("project.registration_completed", { method: "email" });
+      if (!DEVELOPMENT_MODE) window.__lovableEvents?.track?.("project.registration_completed", { method: "email" });
       void qc.invalidateQueries({ queryKey: ["agent-overview"] });
       setCode(code); setFiles({});
       void qc.invalidateQueries({ queryKey: ["private-applications"] });
@@ -73,14 +84,14 @@ export function ApplicationForm() {
     setErrors(r.errors);
     const details = contactSchema.safeParse({ contact_name: String(f.get("contact_name") ?? ""), contact_email: String(f.get("contact_email") ?? "").trim(), registered_address: String(f.get("registered_address") ?? ""), business_website: String(f.get("business_website") ?? "").trim(), documents: [] });
     setContactError(!details.success);
-    if (!r.payload || !details.success || !session) return;
+    if (!r.payload || !details.success || (!DEVELOPMENT_MODE && !session)) return;
     mut.mutate({ payload: r.payload, details: details.data }, { onSuccess: () => { form.reset(); setMode(null); setBankName(null); } });
   };
 
   const pill = (active: boolean, bad?: boolean) => cn("rounded-full px-3 py-1.5 text-xs font-medium", active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground", bad && !active && "ring-1 ring-destructive");
   const aria = (id: string, bad?: unknown) => ({ id, name: id, "aria-invalid": !!bad, "aria-describedby": `${id}-msg` });
   const selectFiles = (kind: typeof DOCUMENT_KINDS[number], selected: File[]) => {
-    if (!session || mut.isPending || !selected.length) return;
+    if ((!DEVELOPMENT_MODE && !session) || mut.isPending || !selected.length) return;
     if (selected.some(file => !validateDocument(file))) { toast.error(t("fileInvalid")); return; }
     const limit = documentCountLimit(kind);
     const next = limit === 1 ? selected : [...(files[kind] ?? []), ...selected];
@@ -93,13 +104,14 @@ export function ApplicationForm() {
       <div onChangeCapture={() => {
         if (started.current) return;
         started.current = true;
-        window.__lovableEvents?.track?.("project.registration_started", { method: "email" });
+        if (!DEVELOPMENT_MODE) window.__lovableEvents?.track?.("project.registration_started", { method: "email" });
       }}>
-      {!session && <RegistrationAccess />}
-      {session?.user.email && <p className="break-all text-sm text-muted-foreground">{t("contactEmail")} · {session.user.email}</p>}
-      {code && <div role="status" className="my-4 border-l-2 border-success pl-3"><p className="text-sm font-medium text-success">{t("applicationSubmitted")} · {code}</p><Link to="/" className="mt-2 inline-block text-xs text-muted-foreground">{t("backToDashboard")}</Link></div>}
+      {!DEVELOPMENT_MODE && !session && <RegistrationAccess />}
+      {DEVELOPMENT_MODE && <p className="text-sm text-muted-foreground">{lang === "en" ? "Development demo · submissions stay in this browser session; files are not uploaded." : "开发演示 · 提交资料仅在当前页面会话保留，文件不会上传。"}</p>}
+      {!DEVELOPMENT_MODE && session?.user.email && <p className="break-all text-sm text-muted-foreground">{t("contactEmail")} · {session.user.email}</p>}
+      {code && <div role="status" className="my-4 border-l-2 border-success pl-3"><p className="text-sm font-medium text-success">{DEVELOPMENT_MODE ? (lang === "en" ? "Demo application saved" : "演示申请已保存") : t("applicationSubmitted")} · {code}</p><Link to="/" search={{ view: "agent", page: "merchants", demo: true }} className="mt-2 inline-block text-xs text-muted-foreground">{t("backToDashboard")}</Link></div>}
       <form onSubmit={onSubmit} noValidate className="mt-5 space-y-6">
-      <fieldset disabled={!session || mut.isPending} className="space-y-6 disabled:opacity-60">
+      <fieldset disabled={(!DEVELOPMENT_MODE && !session) || mut.isPending} className="space-y-6 disabled:opacity-60">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field id="name" label={t("companyName")} err={errors.name}>
             <Input {...aria("name", errors.name)} maxLength={200} placeholder="Lion City Bakery Pte. Ltd." />
@@ -153,7 +165,7 @@ export function ApplicationForm() {
             <Button type="button" size="sm" variant="outline" disabled={documentCountLimit(kind) > 1 && (files[kind]?.length ?? 0) >= documentCountLimit(kind)} onClick={() => document.getElementById(`file-${kind}`)?.click()}>{files[kind]?.length ? <FileText /> : <Upload />}{t("chooseFile")}</Button>
           </div>)}
         </div></section>
-        <Button type="submit" disabled={mut.isPending || !session} className="w-full md:w-auto">{mut.isPending && <Loader2 className="animate-spin" />}{t("submit")}</Button>
+        <Button type="submit" disabled={mut.isPending || (!DEVELOPMENT_MODE && !session)} className="w-full md:w-auto">{mut.isPending && <Loader2 className="animate-spin" />}{t("submit")}</Button>
       </fieldset>
       </form>
       </div>

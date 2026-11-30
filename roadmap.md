@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Open development demo pages without login or manager/subaccount setup; keep real private data protected; unsigned-in local registration and document readback verified.
 - [x] Support five files each for business proof, premises photos and bank statements; signed-in submission of 15 files, owner-page readback and mobile layout verified.
 - [x] Singapore schema + demo data, LionPay Split brand, GST split, outlet filter
 - [x] Merchant Dashboard: black balance card (SGD/USD), pending/frozen cards, quick actions, 7-day POS vs online area chart, channel donut, latest 5 tx → split drawer
@@ -21,10 +22,10 @@
 - [x] Persist merchant subaccounts and platform member permissions with checkbox settings.
 - [x] Make uploaded onboarding documents non-deletable.
 - [x] Configure confirmed-email platform administrator assignment.
-- [ ] Activate platform administrator tem411417@gmail.com (waiting for first verified sign-in).
+- [ ] Activate formal platform administrator only when moving beyond the current open development demo (deferred by user).
 - [x] Adjust bank/company navigation, remove merchant child-account entry, separate platform header, and add welcome/login with registration entry; desktop/mobile navigation verified.
 - [x] Unify login/registration with verified email and instrument login attempts, registration start, submission and completion; 20 tests passed, four event schemas validated.
 - [x] Repair existing submit_merchant_application_details ambiguous document alias (SQLSTATE 42702); function recreated with a distinct alias in migration 0020 and re-applied in 0021.
 - [x] Keep 法人 / 董事护照 (director passport) as an independent onboarding document among 8 categories, with 简体/EN labels.
 - [x] Verify successful application submission/readback end-to-end with a signed-in test email account; 15 files saved and displayed on the owner's information page.
-- [ ] Verify actual email-link delivery and return sign-in; requires recipient opening the verification email.
+- [ ] Verify formal email-link delivery and return sign-in when login is re-enabled (deferred during development).

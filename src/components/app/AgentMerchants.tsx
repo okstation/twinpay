@@ -16,6 +16,7 @@ import { FeeChangeLog } from "./FeeChangeLog";
 import { MerchantInformation } from "./MerchantInformation";
 import { RegistrationAccess, useApplicationSession } from "./RegistrationAccess";
 import { getRegisteredMerchants } from "@/lib/merchant-application.functions";
+import { DEVELOPMENT_MODE, DEVELOPMENT_APPLICATIONS_KEY, type DevelopmentApplication } from "@/lib/development-mode";
 import type { Database } from "@/integrations/supabase/types";
 type EditingMerchant = { id: string; name: string; code: string; isPrivate: boolean };
 type Fee = Database["public"]["Tables"]["merchant_fee_configs"]["Row"];
@@ -45,15 +46,21 @@ export function AgentMerchants() {
   const { t } = useI18n();
   const { data } = useSuspenseQuery(agentOverviewQuery());
   const invalidate = useInvalidate();
+  const qc = useQueryClient();
   const [editing, setEditing] = useState<EditingMerchant | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const { data: session } = useApplicationSession();
-  const privateQuery = useQuery({ queryKey: ["private-applications", session?.user.id], queryFn: () => getRegisteredMerchants(), enabled: !!session });
-  const privateData = session ? privateQuery.data : undefined;
-  const merchants = [...(privateData?.merchants ?? []), ...data.merchants];
+  const privateQuery = useQuery({ queryKey: ["private-applications", session?.user.id], queryFn: () => getRegisteredMerchants(), enabled: !DEVELOPMENT_MODE && !!session });
+  const demoApplications = useQuery({ queryKey: DEVELOPMENT_APPLICATIONS_KEY, queryFn: () => [] as DevelopmentApplication[], staleTime: Infinity });
+  const privateData = !DEVELOPMENT_MODE && session ? privateQuery.data : undefined;
+  const merchants = [...(demoApplications.data ?? []), ...(privateData?.merchants ?? []), ...data.merchants];
   const fees = useMemo(() => [...data.fees, ...(privateData?.fees ?? []).filter(f => !data.fees.some(existing => existing.id === f.id))], [data.fees, privateData?.fees]);
   const approve = useMutation({
     mutationFn: async (id: string) => {
+      if (DEVELOPMENT_MODE && demoApplications.data?.some(row => row.id === id)) {
+        qc.setQueryData<DevelopmentApplication[]>(DEVELOPMENT_APPLICATIONS_KEY, rows => rows?.map(row => row.id === id ? { ...row, kyc_status: "APPROVED" } : row) ?? []);
+        return "DEMO";
+      }
       const { data: sub, error } = await supabase.rpc("approve_merchant", { p_merchant_id: id });
       if (error) throw error;
       return sub;
@@ -67,9 +74,9 @@ export function AgentMerchants() {
       <BentoCard>
         <ul className="divide-y divide-border">
           {merchants.map(m => {
-            const application = privateData?.merchants.find(row => row.id === m.id);
+            const application = demoApplications.data?.find(row => row.id === m.id) ?? privateData?.merchants.find(row => row.id === m.id);
             const isPrivate = !!application;
-            const allowed = !isPrivate || !!privateData?.canReview;
+            const allowed = DEVELOPMENT_MODE || !isPrivate || !!privateData?.canReview;
             return <li key={m.id}>
               <div className="grid grid-cols-1 items-center gap-3 py-4 md:grid-cols-[minmax(0,1fr)_auto_auto]">
                 <Button variant="ghost" className="h-auto min-w-0 justify-start gap-3 whitespace-normal px-0 py-2 text-left" onClick={() => setExpanded(expanded === m.id ? null : m.id)} aria-expanded={expanded === m.id} aria-controls={`merchant-info-${m.id}`}>
@@ -87,7 +94,7 @@ export function AgentMerchants() {
         </ul>
         <FeeDrawer merchant={editing} fees={fees} canEdit={!editing?.isPrivate || !!privateData?.canReview} onClose={() => setEditing(null)} />
       </BentoCard>
-      {!session && <RegistrationAccess />}
+      {!DEVELOPMENT_MODE && !session && <RegistrationAccess />}
       {session && privateQuery.isError && <Button variant="outline" onClick={() => void privateQuery.refetch()}>{t("loadFailed")} · {t("retry")}</Button>}
     </div>
   );

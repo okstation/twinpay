@@ -8,6 +8,7 @@ import { accountCopy } from "@/lib/account-copy";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { DEVELOPMENT_MODE } from "@/lib/development-mode";
 
 const langs: { id: Lang; label: string }[] = [
   { id: "zh-Hans", label: "简体中文" },
@@ -34,8 +35,8 @@ export function TopNav({ merchantName, uen, view = "merchant" }: { merchantName:
   const c = accountCopy[lang];
   const navigate = getRouteApi("/").useNavigate();
   const qc = useQueryClient();
-  const owner = !!account.data?.owners.length;
-  const current = account.data?.owners[0];
+  const owner = DEVELOPMENT_MODE || !!account.data?.owners.length;
+  const current = DEVELOPMENT_MODE ? undefined : account.data?.owners[0];
   const name = current?.merchant_name ?? merchantName;
   const signOut = async () => {
     await qc.cancelQueries(); qc.clear();
@@ -62,17 +63,17 @@ export function TopNav({ merchantName, uen, view = "merchant" }: { merchantName:
               </Button>
             ))}
           </div>
-          {view === "agent" ? <div className="flex items-center gap-2"><span className="hidden items-center gap-2 text-xs font-medium text-muted-foreground sm:flex"><ShieldCheck className="size-4" />{lang === "en" ? "Platform console" : "平台管理后台"}</span>{account.signedIn ? <Button variant="ghost" size="icon" aria-label={c.signOut} title={c.signOut} onClick={() => void signOut()}><LogOut /></Button> : <Button variant="outline" size="sm" asChild><Link to="/login"><LogIn />{lang === "en" ? "Sign in" : "登录"}</Link></Button>}</div> : <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" aria-label={c.menu} className="h-10 max-w-64 gap-2 rounded-full px-2 shadow-soft lg:max-w-md">
+          {view === "agent" ? <div className="flex items-center gap-2"><span className="hidden items-center gap-2 text-xs font-medium text-muted-foreground sm:flex"><ShieldCheck className="size-4" />{lang === "en" ? "Platform console" : "平台管理后台"}</span>{!DEVELOPMENT_MODE && (account.signedIn ? <Button variant="ghost" size="icon" aria-label={c.signOut} title={c.signOut} onClick={() => void signOut()}><LogOut /></Button> : <Button variant="outline" size="sm" asChild><Link to="/login"><LogIn />{lang === "en" ? "Sign in" : "登录"}</Link></Button>)}</div> : <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" aria-label={c.menu} className="h-10 max-w-64 gap-2 rounded-full px-2 shadow-soft lg:max-w-md">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">{name.slice(0, 2).toUpperCase()}</span>
             <span className="hidden min-w-0 text-left sm:block"><span className="block truncate text-xs font-medium">{name}</span><span className="block text-[10px] font-normal tabular-nums text-muted-foreground">UEN: {current?.uen_number ?? uen}</span></span><ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
           </Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={10} className="w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl border-border bg-popover p-2 shadow-soft">
-            <DropdownMenuLabel className="px-3 py-3"><p className="break-words text-sm">{name}</p><p className="mt-1 text-[11px] font-normal text-muted-foreground">UEN: {current?.uen_number ?? uen}</p><p className="mt-3 break-all text-xs font-normal">{account.data?.email ?? c.visitor}</p><p className="mt-1 flex items-center gap-1 text-[11px] font-normal text-success"><ShieldCheck className="size-3" />{account.data?.isPlatformAdmin ? c.platformOwner : owner ? c.owner : account.signedIn ? c.child : c.visitor}</p></DropdownMenuLabel>
+            <DropdownMenuLabel className="px-3 py-3"><p className="break-words text-sm">{name}</p><p className="mt-1 text-[11px] font-normal text-muted-foreground">UEN: {current?.uen_number ?? uen}</p>{!DEVELOPMENT_MODE && <><p className="mt-3 break-all text-xs font-normal">{account.data?.email ?? c.visitor}</p><p className="mt-1 flex items-center gap-1 text-[11px] font-normal text-success"><ShieldCheck className="size-3" />{account.data?.isPlatformAdmin ? c.platformOwner : owner ? c.owner : account.signedIn ? c.child : c.visitor}</p></>}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={!owner} onSelect={() => void navigate({ search: { page: "profile" } })} className="py-3"><Building2 />{c.information}{!owner && <LockKeyhole className="ml-auto" />}</DropdownMenuItem>
             <DropdownMenuItem disabled={!owner} onSelect={() => void navigate({ search: { page: "api" } })} className="py-3"><KeyRound />{c.api}{!owner && <LockKeyhole className="ml-auto" />}</DropdownMenuItem>
             {!owner && <p className="px-3 pb-2 text-[11px] text-muted-foreground">{c.ownerOnly}</p>}
-            <DropdownMenuSeparator />
-            {account.signedIn ? <DropdownMenuItem onSelect={() => void signOut()} className="py-3"><LogOut />{c.signOut}</DropdownMenuItem> : <DropdownMenuItem asChild><Link to="/login"><LogIn />{lang === "en" ? "Sign in" : "登录"}</Link></DropdownMenuItem>}
+            {!DEVELOPMENT_MODE && <><DropdownMenuSeparator />
+            {account.signedIn ? <DropdownMenuItem onSelect={() => void signOut()} className="py-3"><LogOut />{c.signOut}</DropdownMenuItem> : <DropdownMenuItem asChild><Link to="/login"><LogIn />{lang === "en" ? "Sign in" : "登录"}</Link></DropdownMenuItem>}</>}
           </DropdownMenuContent></DropdownMenu>}
         </div>
       </div>

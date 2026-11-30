@@ -100,7 +100,7 @@ export function ApiKeysPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 text-sm text-muted-foreground">{c.sub}</p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setDocsOpen(true)}><FileText className="size-4" />{c.docs}</Button>
           <div role="group" className="flex rounded-full border border-border bg-card p-1 text-xs font-medium">
             {(["live", "sandbox"] as const).map((e) => (
@@ -114,8 +114,8 @@ export function ApiKeysPage() {
       </div>
       {env === "sandbox" && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">{c.sandboxNote}</div>}
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <BentoCard title={c.cred} action={<KeyRound className="size-4 text-muted-foreground" />}>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <BentoCard className="min-w-0" title={c.cred} action={<KeyRound className="size-4 text-muted-foreground" />}>
           <div className="space-y-4">
             <div><p className="mb-1.5 text-xs text-muted-foreground">{c.appId}</p>
               <div className="flex gap-2"><CodeField value={`${p}_app_88001`} /><CopyBtn value={`${p}_app_88001`} label={c.copied} /></div></div>
@@ -133,7 +133,7 @@ export function ApiKeysPage() {
           </div>
         </BentoCard>
 
-        <BentoCard title={c.hooks} action={<Webhook className="size-4 text-muted-foreground" />}>
+        <BentoCard className="min-w-0" title={c.hooks} action={<Webhook className="size-4 text-muted-foreground" />}>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (![urls.pay, urls.refund].every((u) => u.startsWith("https://"))) { toast.error(c.needHttps); return; } if (urls.pay === savedUrls.pay && urls.refund === savedUrls.refund) { toast.info(c.noChange); return; } setHookConfirm(true); }}>
             {(["pay", "refund"] as const).map((k) => (
               <div key={k}><label htmlFor={`url-${k}`} className="mb-1.5 block text-xs text-muted-foreground">{k === "pay" ? c.payUrl : c.refundUrl}</label>

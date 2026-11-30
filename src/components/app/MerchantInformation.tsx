@@ -18,6 +18,11 @@ export function MerchantInformation({ merchantId, application }: { merchantId: s
   const bank = merchant.settlement_bank && typeof merchant.settlement_bank === "object" && !Array.isArray(merchant.settlement_bank) ? merchant.settlement_bank : {};
   const documents = application && Array.isArray(application.application_documents) ? application.application_documents.flatMap(d => { const parsed = documentSchema.safeParse(d); return parsed.success ? [parsed.data] : []; }) : [];
   const open = async (path: string, download: boolean, name: string) => {
+    if (path.startsWith("blob:")) {
+      const link = document.createElement("a"); link.href = path;
+      if (download) link.download = name; else { link.target = "_blank"; link.rel = "noopener noreferrer"; }
+      link.click(); return;
+    }
     setOpening(path);
     try {
       const { data, error } = await supabase.storage.from("merchant-kyc").download(path);

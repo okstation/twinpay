@@ -8,6 +8,10 @@ describe("Separated merchant and platform navigation", () => {
   it("removes the merchant child-account page even from old links", () => {
     expect(dashboardPage("merchant", "members")).toBe("overview");
   });
+  it("removes platform manager settings even from old links during development", () => {
+    expect(dashboardPage("agent", "admins")).toBe("board");
+    expect(dashboardPage("merchant", "admins")).toBe("overview");
+  });
   it.each(["profile", "bank", "api"])("keeps merchant %s out of the platform view", page => {
     expect(dashboardPage("agent", page)).toBe("board");
   });

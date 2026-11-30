@@ -6,6 +6,7 @@ import { canAccessPage } from "@/lib/account-permissions";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { merchantNavigation } from "@/lib/dashboard-navigation";
+import { DEVELOPMENT_MODE } from "@/lib/development-mode";
 
 export type View = "merchant" | "agent";
 export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board" | "members" | "admins";
@@ -40,7 +41,7 @@ export function SideNav({ view, page }: { view: View; page: MerchantPage }) {
         <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {t(view === "merchant" ? "merchantView" : "agentView")}
         </p>
-        {items[view].filter(item => !account.signedIn || (!!account.data && canAccessPage(account.data, view, item.page === "bank" ? "payouts" : item.page ?? "overview"))).sort((a, b) => view === "merchant" ? merchantNavigation.findIndex(p => p === a.page) - merchantNavigation.findIndex(p => p === b.page) : 0).map(({ key, icon: Icon, page: p }) => {
+        {items[view].filter(item => DEVELOPMENT_MODE ? item.page !== "admins" : !account.signedIn || (!!account.data && canAccessPage(account.data, view, item.page === "bank" ? "payouts" : item.page ?? "overview"))).sort((a, b) => view === "merchant" ? merchantNavigation.findIndex(p => p === a.page) - merchantNavigation.findIndex(p => p === b.page) : 0).map(({ key, icon: Icon, page: p }) => {
           const active = p === page;
           return (
           <Button variant="ghost"

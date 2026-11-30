@@ -43,11 +43,11 @@ use the editor.
 - Registration extensions and KYC documents are owner/admin protected; public demo reads must exclude owned applications, because real contact and identity documents cannot enter the unauthenticated demo.
 - Merchant information expands inline; fee history is fetched by merchant ID and opened inside that merchant's pricing drawer, to avoid cross-merchant history mixing.
 - Private account settings use authenticated server functions and owner/admin-scoped reads; email grants live in a separate account_members table so child accounts cannot escalate roles.
-- The public demonstration remains distinct from real merchant operations; checked module permissions govern signed-in navigation, while private data requires server authorization.
+- Development presentation bypasses navigation gates only; real private data and writes retain server authorization, and demo applications stay in the current browser's query cache.
 - Uploaded onboarding documents are append-only in merchant records and have no client delete policy, preserving submitted evidence.
 - Validate per-category document counts in the shared application schema and submission RPC, and key document lists by storage path so multiple files of one category remain distinct.
 - Use z.guid for legacy merchant IDs rather than strict RFC UUID validation so existing demo identifiers remain valid.
-- Welcome/sign-in lives at `/login` and on the unsigned-in default `/`; explicit demo entry uses `demo=true`, preserving dashboard search-param navigation without treating demo access as authentication.
+- Development defaults to the demo dashboard on `/`; `/login` remains the welcome entry, and demo access never constitutes authentication.
 - Normalize obsolete or cross-view dashboard pages through dashboard-navigation before rendering, keeping platform and merchant surfaces separate.
 - Email-link access uses the existing Cloud Auth identity and requires verification; login never auto-creates accounts, while registration may create them.
 - Product events fire directly in existing user-action/mutation handlers with closed, non-personal schemas; registration completion means the application was saved, not approved.

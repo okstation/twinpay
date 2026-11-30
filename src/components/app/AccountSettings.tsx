@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Users, ShieldCheck, LockKeyhole, Plus, Settings2, Loader2, Building2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
@@ -16,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MerchantInformation } from "./MerchantInformation";
 import { RegistrationAccess } from "./RegistrationAccess";
 import type { Database } from "@/integrations/supabase/types";
+import { DEVELOPMENT_MODE, DEVELOPMENT_APPLICATIONS_KEY, type DevelopmentApplication } from "@/lib/development-mode";
+import { CURRENT_MERCHANT_CODE, merchantDashboardQuery } from "@/lib/merchant-queries";
 
 type Member = Database["public"]["Tables"]["account_members"]["Row"];
 type Draft = { email: string; displayName: string; permissions: string[]; active: boolean };
@@ -31,6 +33,9 @@ export function AccountInformation() {
   const access = useAccountAccess();
   const { lang } = useI18n();
   const c = accountCopy[lang];
+  const demo = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const applications = useQuery({ queryKey: DEVELOPMENT_APPLICATIONS_KEY, queryFn: () => [] as DevelopmentApplication[], staleTime: Infinity });
+  if (DEVELOPMENT_MODE) return <div className="space-y-8">{demo.data && <MerchantInformation merchantId={demo.data.merchant.id} application={demo.data.merchant} />}{applications.data?.map(m => <MerchantInformation key={m.id} merchantId={m.id} application={m} />)}</div>;
   if (!access.data?.owners.length) return <AccountAccessNotice />;
   return <div className="space-y-8">{access.data.owners.map(m => <section key={m.id}>
     <div className="mb-4 flex items-center gap-3"><Building2 className="size-6 text-primary" /><div className="min-w-0"><h2 className="break-words text-lg font-semibold">{m.merchant_name}</h2><p className="mt-1 text-xs text-muted-foreground">{m.merchant_code} · UEN {m.uen_number}</p></div><span className="ml-auto shrink-0 text-xs text-success">{m.kyc_status}</span></div>
