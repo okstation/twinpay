@@ -147,7 +147,7 @@ export function TransactionsPage() {
             <tbody>
               {rows.map((o, i) => (
                 <Fragment key={o.id}>
-                <tr className="hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-4">
+                <tr className={cn("hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-4", expandedOrderId === o.id && "bg-accent/60 hover:bg-accent/60")}>
                   <td className="text-muted-foreground">{i + 1}</td>
                   <td className="font-medium text-foreground">{o.order_no}</td>
                   <td><span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium", STATUS_CLS[o.status])}>{t(`st${o.status}` as TKey)}</span></td>
@@ -160,7 +160,7 @@ export function TransactionsPage() {
                   <td className="font-mono text-xs text-muted-foreground">{o.upstream_order_no ?? "—"}</td>
                   <td className="text-muted-foreground">{fmtTime(o.created_at)}</td>
                   <td className="text-muted-foreground" title={o.remark ?? undefined}>{o.remark ?? "—"}</td>
-                  <td className="sticky right-0 bg-card text-center">
+                  <td className={cn("sticky right-0 text-center", expandedOrderId === o.id ? "bg-accent" : "bg-card")}>
                     <Button variant="link" size="sm" className="max-w-full px-0 text-xs font-semibold"
                       aria-expanded={expandedOrderId === o.id} aria-controls={`order-detail-${o.id}`}
                       onClick={() => setExpandedOrderId((current) => current === o.id ? null : o.id)}>
@@ -170,10 +170,15 @@ export function TransactionsPage() {
                 </tr>
                 {expandedOrderId === o.id && (
                   <tr id={`order-detail-${o.id}`}>
-                    <td colSpan={DEFAULT_WIDTHS.length} className="border-b border-border bg-muted/30 p-0">
-                      <section aria-label={`${t("txDetail")} ${o.order_no}`} className="sticky left-0 w-[min(42rem,calc(100vw-5rem))] max-w-full space-y-4 p-5 sm:w-[min(48rem,calc(100vw-20rem))]">
-                        <h2 className="text-sm font-semibold text-foreground">{t("txDetail")} · {o.order_no}</h2>
-                        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
+                    <td colSpan={DEFAULT_WIDTHS.length} className="transaction-detail-cell bg-background">
+                      <section aria-label={`${t("txDetail")} ${o.order_no}`} className="sticky left-4 ml-4 w-[min(72rem,calc(100vw-24rem))] max-w-full overflow-hidden rounded-xl border border-border bg-card">
+                        <header className="flex items-center gap-3 border-b border-border px-6 py-4">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-primary"><ReceiptText className="size-4" /></span>
+                          <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-sm font-semibold text-foreground">
+                            <span>{t("txDetail")}</span><span className="break-all font-mono text-xs font-normal text-muted-foreground">{o.order_no}</span>
+                          </h2>
+                        </header>
+                        <dl className="grid grid-cols-3 gap-x-8 gap-y-5 px-6 py-5 text-sm">
                           {([
                             [t("txPlatformNo"), o.order_no],
                             [t("txMerchantNo"), o.merchant_order_no],
@@ -189,8 +194,8 @@ export function TransactionsPage() {
                             [t("terminal"), o.terminal_id],
                             [t("txRemark"), o.remark],
                           ] as const).map(([label, value]) => (
-                            <div key={label} className="min-w-0 space-y-1">
-                              <dt className="text-muted-foreground">{label}</dt>
+                            <div key={label} className="min-w-0 space-y-1.5">
+                              <dt className="text-xs text-muted-foreground">{label}</dt>
                               <dd className="break-words text-foreground">{value ?? "—"}</dd>
                             </div>
                           ))}

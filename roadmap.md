@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Separate expanded merchant order details from adjacent transactions with a selected-row tint, framed detail panel and scoped top/bottom rules; expand/switch/collapse verified at 1826×1275 and 1440×900, three order tests passed.
 - [x] Contain the left navigation in a crystal-white floating panel; agent board and merchant menu switching verified at 1826×1275/1440×900 with no overflow or runtime errors; six navigation tests passed.
 - [x] Apply the selected crystal-white palette, crisp card/side edges and clearer text; merchant/platform navigation and 1826×1275/1440×900 desktop views verified, seven navigation tests passed.
 - [x] Brighten desktop surfaces, clarify dashboard card outlines and enlarge sidebar text to 16px; merchant/agent navigation, matching highlight bounds, sampled spring overshoot, reduced motion and 1826×1275/1440×900 layouts verified; seven regression tests passed.

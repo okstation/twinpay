@@ -224,6 +224,11 @@
   .ceramic-app table :where(tr, th, td) { border-width: 0; }
   .ceramic-app table th { color: var(--subtle-foreground); font-weight: 500; font-size: 12px; background: var(--card); }
   .ceramic-app table td { padding-top: 16px; padding-bottom: 16px; }
+  .ceramic-app table td.transaction-detail-cell {
+    padding: 16px 0 24px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
   .ceramic-app :where(.divide-y) > :not(:last-child) { border-width: 0; }
   .ceramic-app table tbody tr { transition: background-color 160ms ease; }
   .status-dot { animation: status-breathe 3s ease-in-out infinite; }
