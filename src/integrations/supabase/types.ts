@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_members: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string
+          display_name: string
+          email: string
+          id: string
+          merchant_id: string | null
+          permissions: string[]
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by: string
+          display_name?: string
+          email: string
+          id?: string
+          merchant_id?: string | null
+          permissions?: string[]
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string
+          display_name?: string
+          email?: string
+          id?: string
+          merchant_id?: string | null
+          permissions?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_members_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_credentials: {
         Row: {
           app_id: string
@@ -826,6 +870,25 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_account_member: {
+        Args: {
+          p_active: boolean
+          p_display_name: string
+          p_email: string
+          p_merchant_id: string
+          p_permissions: string[]
+        }
+        Returns: string
+      }
+      save_platform_member: {
+        Args: {
+          p_active: boolean
+          p_display_name: string
+          p_email: string
+          p_permissions: string[]
+        }
+        Returns: string
       }
       settle_t1: { Args: never; Returns: number }
       simulate_payment: {

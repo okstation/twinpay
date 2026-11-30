@@ -131,6 +131,8 @@ function RootComponent() {
       if (!["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) return;
       queryClient.removeQueries({ queryKey: ["private-applications"] });
       queryClient.removeQueries({ queryKey: ["private-fee-history"] });
+      queryClient.removeQueries({ queryKey: ["account-access"] });
+      queryClient.removeQueries({ queryKey: ["account-members"] });
       void queryClient.invalidateQueries({ queryKey: ["application-session"] });
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();

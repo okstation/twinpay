@@ -42,3 +42,7 @@ use the editor.
 - Transactions detail expansion is local state keyed by order ID and rendered as a table subrow; this keeps the action column compact without modal navigation.
 - Registration extensions and KYC documents are owner/admin protected; public demo reads must exclude owned applications, because real contact and identity documents cannot enter the unauthenticated demo.
 - Merchant information expands inline; fee history is fetched by merchant ID and opened inside that merchant's pricing drawer, to avoid cross-merchant history mixing.
+- Private account settings use authenticated server functions and owner/admin-scoped reads; email grants live in a separate account_members table so child accounts cannot escalate roles.
+- The public demonstration remains distinct from real merchant operations; checked module permissions govern signed-in navigation, while private data requires server authorization.
+- Uploaded onboarding documents are append-only in merchant records and have no client delete policy, preserving submitted evidence.
+- Use z.guid for legacy merchant IDs rather than strict RFC UUID validation so existing demo identifiers remain valid.

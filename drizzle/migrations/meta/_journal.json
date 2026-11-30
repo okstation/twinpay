@@ -120,6 +120,27 @@
       "when": 1796065790780,
       "tag": "0016_merchant_application_details_private",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796066437909,
+      "tag": "0017_account_members_and_document_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796066470686,
+      "tag": "0018_confirmed_platform_administrator",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796066658463,
+      "tag": "0019_platform_and_merchant_member_management",
+      "breakpoints": true
     }
   ]
 }

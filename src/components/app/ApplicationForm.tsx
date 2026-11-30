@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Info, Loader2, Upload, X, FileText } from "lucide-react";
+import { Info, Loader2, Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type TKey } from "@/lib/i18n";
@@ -44,7 +44,6 @@ export function ApplicationForm() {
         }
         return await submitDetails({ data: { ...payload, p_business_type: payload.p_business_type as "POS" | "ONLINE" | "HYBRID", p_bank: payload.p_bank ? { ...payload.p_bank, bank_name: payload.p_bank.bank_name ?? "" } : null, details: { ...details, documents } } });
       } catch (error) {
-        if (documents.length) await supabase.storage.from("merchant-kyc").remove(documents.map(d => d.path));
         throw error;
       }
     },
@@ -130,7 +129,6 @@ export function ApplicationForm() {
             <div className="min-w-0 flex-1"><p className="text-sm font-medium">{t(`doc${kind}`)}</p><p className="mt-1 break-all text-xs text-muted-foreground">{files[kind] ? `${files[kind]?.name} · ${((files[kind]?.size ?? 0) / 1024).toFixed(1)} KB` : t("fileFormats")}</p></div>
             <input id={`file-${kind}`} aria-label={t(`doc${kind}`)} className="sr-only" type="file" accept="application/pdf,image/jpeg,image/png" onChange={e => { const file = e.target.files?.[0]; if (file && validateDocument(file)) setFiles(v => ({ ...v, [kind]: file })); else if (file) toast.error(t("fileInvalid")); e.target.value = ""; }} />
             <Button type="button" size="sm" variant="outline" onClick={() => document.getElementById(`file-${kind}`)?.click()}>{files[kind] ? <FileText /> : <Upload />}{t("chooseFile")}</Button>
-            {files[kind] && <Button type="button" size="icon" variant="ghost" aria-label={t("removeDocument")} onClick={() => setFiles(v => { const next = { ...v }; delete next[kind]; return next; })}><X /></Button>}
           </div>)}
         </div></section>
         <Button type="submit" disabled={mut.isPending || !session} className="w-full md:w-auto">{mut.isPending && <Loader2 className="animate-spin" />}{t("submit")}</Button>

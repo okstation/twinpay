@@ -3,6 +3,7 @@ import { createContext, useContext, useState, type Context, type ReactNode } fro
 export type Lang = "zh-Hans" | "en";
 
 const dict = {
+  administratorSettings: { "zh-Hans": "管理者设置", en: "Administrator settings" },
   contactDetails: { "zh-Hans": "联系方式", en: "Contact details" },
   contactName: { "zh-Hans": "联系人姓名", en: "Contact name" },
   contactEmail: { "zh-Hans": "业务 / 对账邮箱", en: "Business / reconciliation email" },

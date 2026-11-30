@@ -15,4 +15,10 @@
 - [x] Fee save safety: change diff + type merchant code; API page: RESET to regenerate key, confirm IP removal and webhook changes.
 - [x] Fee inputs hand-typed only (no spinner arrows) across rate fields and projections.
 
-- [ ] Link merchant registration, expandable company/contact/documents, and per-merchant fee history.
+- [x] Link merchant registration, expandable company/contact/documents, and per-merchant fee history.
+- [x] Move merchant information/API to account menu with owner-only access.
+- [x] Persist merchant subaccounts and platform member permissions with checkbox settings.
+- [x] Make uploaded onboarding documents non-deletable.
+- [x] Configure confirmed-email platform administrator assignment.
+- [ ] Activate platform administrator tem411417@gmail.com (waiting for first verified sign-in).
+- [ ] Connect child permissions to real merchant business operations (waiting for production merchant account integration; current business pages are demo-only).

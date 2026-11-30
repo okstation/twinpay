@@ -1,5 +1,11 @@
-import { Link } from "@tanstack/react-router";
-import { UserPlus } from "lucide-react";
+import { Link, getRouteApi } from "@tanstack/react-router";
+import { Building2, ChevronDown, KeyRound, LockKeyhole, LogOut, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useAccountAccess } from "@/lib/account-queries";
+import { accountCopy } from "@/lib/account-copy";
+import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -24,9 +30,21 @@ export function Logo() {
 
 export function TopNav({ merchantName, uen }: { merchantName: string; uen: string }) {
   const { lang, setLang, t } = useI18n();
+  const account = useAccountAccess();
+  const c = accountCopy[lang];
+  const navigate = getRouteApi("/").useNavigate();
+  const qc = useQueryClient();
+  const owner = !!account.data?.owners.length;
+  const current = account.data?.owners[0];
+  const name = current?.merchant_name ?? merchantName;
+  const signOut = async () => {
+    await qc.cancelQueries(); qc.clear();
+    await supabase.auth.signOut();
+    await navigate({ search: {}, replace: true });
+  };
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-6">
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         <Logo />
         <div className="flex items-center gap-3">
           <Link to="/register" className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-soft hover:bg-muted sm:inline-flex">
@@ -34,7 +52,7 @@ export function TopNav({ merchantName, uen }: { merchantName: string; uen: strin
           </Link>
           <div role="group" aria-label="Language" className="flex rounded-full border border-border bg-card p-0.5 shadow-soft">
             {langs.map((l) => (
-              <button
+              <Button variant="ghost" size="sm"
                 key={l.id}
                 onClick={() => setLang(l.id)}
                 aria-pressed={lang === l.id}
@@ -44,14 +62,23 @@ export function TopNav({ merchantName, uen }: { merchantName: string; uen: strin
                 )}
               >
                 {l.label}
-              </button>
+              </Button>
             ))}
           </div>
-          <div className="hidden items-center gap-2.5 rounded-full border border-border bg-card py-1 pl-1 pr-3.5 shadow-soft sm:flex">
-            <span className="grid size-7 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">MS</span>
-            <span className="text-xs font-medium text-foreground">{merchantName}</span>
-            <span className="text-xs text-muted-foreground tabular-nums">| UEN: {uen}</span>
-          </div>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" aria-label={c.menu} className="h-10 max-w-64 gap-2 rounded-full px-2 shadow-soft lg:max-w-md">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">{name.slice(0, 2).toUpperCase()}</span>
+            <span className="hidden min-w-0 text-left sm:block"><span className="block truncate text-xs font-medium">{name}</span><span className="block text-[10px] font-normal tabular-nums text-muted-foreground">UEN: {current?.uen_number ?? uen}</span></span><ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+          </Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={10} className="w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl border-border bg-popover p-2 shadow-soft">
+            <DropdownMenuLabel className="px-3 py-3"><p className="break-words text-sm">{name}</p><p className="mt-1 text-[11px] font-normal text-muted-foreground">UEN: {current?.uen_number ?? uen}</p><p className="mt-3 break-all text-xs font-normal">{account.data?.email ?? c.visitor}</p><p className="mt-1 flex items-center gap-1 text-[11px] font-normal text-success"><ShieldCheck className="size-3" />{account.data?.isPlatformAdmin ? c.platformOwner : owner ? c.owner : account.signedIn ? c.child : c.visitor}</p></DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={!owner} onSelect={() => void navigate({ search: { page: "profile" } })} className="py-3"><Building2 />{c.information}{!owner && <LockKeyhole className="ml-auto" />}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!owner} onSelect={() => void navigate({ search: { page: "api" } })} className="py-3"><KeyRound />{c.api}{!owner && <LockKeyhole className="ml-auto" />}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!owner} onSelect={() => void navigate({ search: { page: "members" } })} className="py-3"><Users />{c.members}{!owner && <LockKeyhole className="ml-auto" />}</DropdownMenuItem>
+            {!owner && <p className="px-3 pb-2 text-[11px] text-muted-foreground">{c.ownerOnly}</p>}
+            {account.data?.isPlatformAdmin && <DropdownMenuItem onSelect={() => void navigate({ search: { view: "agent", page: "admins" } })} className="py-3"><ShieldCheck />{c.admins}</DropdownMenuItem>}
+            <DropdownMenuSeparator />
+            {account.signedIn ? <DropdownMenuItem onSelect={() => void signOut()} className="py-3"><LogOut />{c.signOut}</DropdownMenuItem> : <DropdownMenuItem asChild><Link to="/" search={{ page: "profile" }}>{c.noAccount}</Link></DropdownMenuItem>}
+          </DropdownMenuContent></DropdownMenu>
         </div>
       </div>
     </header>
