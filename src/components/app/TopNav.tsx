@@ -19,8 +19,8 @@ export function Logo() {
   return (
     <img
       src={logoAsset.url}
-      width={1153}
-      height={294}
+      width={1129}
+      height={263}
       alt="TwinPay"
       className="self-end mb-0.5 h-[36.8px] w-auto mix-blend-multiply"
     />
