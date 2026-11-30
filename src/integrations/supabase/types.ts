@@ -1,0 +1,434 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      merchant_fee_configs: {
+        Row: {
+          channel_code: string
+          fixed_fee: number
+          fx_markup_rate: number
+          id: string
+          merchant_fee_rate: number
+          merchant_id: string | null
+          upstream_cost_rate: number
+        }
+        Insert: {
+          channel_code: string
+          fixed_fee?: number
+          fx_markup_rate?: number
+          id?: string
+          merchant_fee_rate?: number
+          merchant_id?: string | null
+          upstream_cost_rate?: number
+        }
+        Update: {
+          channel_code?: string
+          fixed_fee?: number
+          fx_markup_rate?: number
+          id?: string
+          merchant_fee_rate?: number
+          merchant_id?: string | null
+          upstream_cost_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_fee_configs_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchant_ledgers: {
+        Row: {
+          available_balance: number
+          currency: string
+          frozen_balance: number
+          id: string
+          merchant_id: string | null
+          pending_balance: number
+        }
+        Insert: {
+          available_balance?: number
+          currency: string
+          frozen_balance?: number
+          id?: string
+          merchant_id?: string | null
+          pending_balance?: number
+        }
+        Update: {
+          available_balance?: number
+          currency?: string
+          frozen_balance?: number
+          id?: string
+          merchant_id?: string | null
+          pending_balance?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_ledgers_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchants: {
+        Row: {
+          br_number: string | null
+          business_type: string
+          contact_phone: string
+          created_at: string | null
+          id: string
+          kyc_status: string
+          merchant_code: string
+          merchant_name: string
+          outlets_and_terminals: Json | null
+          reject_reason: string | null
+          settlement_bank: Json | null
+          uen_number: string | null
+          upstream_sub_mid: string | null
+          website_or_pos_sn: string | null
+        }
+        Insert: {
+          br_number?: string | null
+          business_type: string
+          contact_phone: string
+          created_at?: string | null
+          id?: string
+          kyc_status?: string
+          merchant_code: string
+          merchant_name: string
+          outlets_and_terminals?: Json | null
+          reject_reason?: string | null
+          settlement_bank?: Json | null
+          uen_number?: string | null
+          upstream_sub_mid?: string | null
+          website_or_pos_sn?: string | null
+        }
+        Update: {
+          br_number?: string | null
+          business_type?: string
+          contact_phone?: string
+          created_at?: string | null
+          id?: string
+          kyc_status?: string
+          merchant_code?: string
+          merchant_name?: string
+          outlets_and_terminals?: Json | null
+          reject_reason?: string | null
+          settlement_bank?: Json | null
+          uen_number?: string | null
+          upstream_sub_mid?: string | null
+          website_or_pos_sn?: string | null
+        }
+        Relationships: []
+      }
+      payment_orders: {
+        Row: {
+          agent_profit_amt: number
+          channel_code: string
+          created_at: string | null
+          id: string
+          merchant_fee_amt: number
+          merchant_id: string | null
+          merchant_net_amt: number
+          order_no: string
+          outlet_name: string | null
+          settlement_status: string
+          snap_merchant_rate: number
+          snap_upstream_rate: number
+          terminal_id: string | null
+          terminal_type: string
+          tx_amount: number
+          tx_currency: string
+          upstream_fee_amt: number
+        }
+        Insert: {
+          agent_profit_amt: number
+          channel_code: string
+          created_at?: string | null
+          id?: string
+          merchant_fee_amt: number
+          merchant_id?: string | null
+          merchant_net_amt: number
+          order_no: string
+          outlet_name?: string | null
+          settlement_status?: string
+          snap_merchant_rate: number
+          snap_upstream_rate: number
+          terminal_id?: string | null
+          terminal_type: string
+          tx_amount: number
+          tx_currency?: string
+          upstream_fee_amt: number
+        }
+        Update: {
+          agent_profit_amt?: number
+          channel_code?: string
+          created_at?: string | null
+          id?: string
+          merchant_fee_amt?: number
+          merchant_id?: string | null
+          merchant_net_amt?: number
+          order_no?: string
+          outlet_name?: string | null
+          settlement_status?: string
+          snap_merchant_rate?: number
+          snap_upstream_rate?: number
+          terminal_id?: string | null
+          terminal_type?: string
+          tx_amount?: number
+          tx_currency?: string
+          upstream_fee_amt?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_orders_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      withdrawal_orders: {
+        Row: {
+          applied_fx_rate: number
+          base_fx_rate: number
+          created_at: string | null
+          fx_profit_amt: number
+          id: string
+          merchant_id: string | null
+          payout_fee_amt: number
+          source_amount: number
+          source_currency: string
+          status: string
+          target_currency: string
+          target_payout_amt: number
+          withdrawal_no: string
+        }
+        Insert: {
+          applied_fx_rate: number
+          base_fx_rate: number
+          created_at?: string | null
+          fx_profit_amt: number
+          id?: string
+          merchant_id?: string | null
+          payout_fee_amt?: number
+          source_amount: number
+          source_currency?: string
+          status?: string
+          target_currency: string
+          target_payout_amt: number
+          withdrawal_no: string
+        }
+        Update: {
+          applied_fx_rate?: number
+          base_fx_rate?: number
+          created_at?: string | null
+          fx_profit_amt?: number
+          id?: string
+          merchant_id?: string | null
+          payout_fee_amt?: number
+          source_amount?: number
+          source_currency?: string
+          status?: string
+          target_currency?: string
+          target_payout_amt?: number
+          withdrawal_no?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "withdrawal_orders_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      simulate_payment: {
+        Args: {
+          p_amount?: number
+          p_channel?: string
+          p_currency?: string
+          p_merchant_code: string
+        }
+        Returns: {
+          agent_profit_amt: number
+          channel_code: string
+          created_at: string | null
+          id: string
+          merchant_fee_amt: number
+          merchant_id: string | null
+          merchant_net_amt: number
+          order_no: string
+          outlet_name: string | null
+          settlement_status: string
+          snap_merchant_rate: number
+          snap_upstream_rate: number
+          terminal_id: string | null
+          terminal_type: string
+          tx_amount: number
+          tx_currency: string
+          upstream_fee_amt: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payment_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

@@ -1,0 +1,37 @@
+import { Loader2 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import type { View } from "./SideNav";
+
+export function Dock({ view, onView, onSimulate, simulating }: { view: View; onView: (v: View) => void; onSimulate: () => void; simulating: boolean }) {
+  const { t } = useI18n();
+  const tab = (v: View, emoji: string, label: string) => (
+    <button
+      onClick={() => onView(v)}
+      aria-pressed={view === v}
+      className={cn(
+        "rounded-full px-4 py-2 text-sm font-medium transition-all",
+        view === v ? "bg-dock-foreground/15 text-dock-foreground" : "text-dock-foreground/60 hover:text-dock-foreground",
+      )}
+    >
+      <span className="mr-1.5" aria-hidden="true">{emoji}</span>{label}
+    </button>
+  );
+  return (
+    <div className="fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+      <div className="flex items-center gap-1 rounded-full border border-dock-foreground/10 bg-dock/90 p-1.5 shadow-dock backdrop-blur-md">
+        {tab("merchant", "🏪", t("merchantView"))}
+        {tab("agent", "🛡️", t("agentView"))}
+        <span className="mx-1 h-6 w-px bg-dock-foreground/15" />
+        <button
+          onClick={onSimulate}
+          disabled={simulating}
+          className="flex items-center gap-1.5 rounded-full bg-gradient-brand px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.03] disabled:opacity-70"
+        >
+          {simulating ? <Loader2 className="size-4 animate-spin" /> : <span aria-hidden="true">⚡</span>}
+          {t("simulate")}
+        </button>
+      </div>
+    </div>
+  );
+}

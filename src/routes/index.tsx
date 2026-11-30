@@ -1,22 +1,85 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { agentOverviewQuery, merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { I18nProvider, useI18n } from "@/lib/i18n";
+import { TopNav } from "@/components/app/TopNav";
+import { SideNav, type View } from "@/components/app/SideNav";
+import { Dock } from "@/components/app/Dock";
+import { MerchantView } from "@/components/app/MerchantView";
+import { AgentView } from "@/components/app/AgentView";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  validateSearch: (search: Record<string, unknown>): { view?: View; outlet?: string } =>
+    ({
+      ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
+      ...(typeof search["outlet"] === "string" ? { outlet: search["outlet"] } : {}),
+    }),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(merchantDashboardQuery(CURRENT_MERCHANT_CODE)),
+      context.queryClient.ensureQueryData(agentOverviewQuery()),
+    ]),
+  head: () => ({
+    meta: [
+      { title: "LionPay Split — 新加坡收单分账结算平台" },
+      { name: "description", content: "Real-time split settlement, multi-currency balances and payouts for Singapore merchants: PayNow, Alipay+, Visa/Mastercard." },
+      { property: "og:title", content: "LionPay Split" },
+      { property: "og:description", content: "Real-time split settlement for Singapore merchants." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: () => (
+    <I18nProvider>
+      <Dashboard />
+    </I18nProvider>
+  ),
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Dashboard() {
+  const { t } = useI18n();
+  const { view = "merchant" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const qc = useQueryClient();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  const sim = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("simulate_payment", { p_merchant_code: CURRENT_MERCHANT_CODE });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (o) => {
+      void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] });
+      void qc.invalidateQueries({ queryKey: ["agent-overview"] });
+      toast.success(`${t("received")} · Alipay+ ${o.tx_amount.toFixed(2)} SGD`, {
+        description: `${t("fee")} ${o.merchant_fee_amt.toFixed(2)} · ${t("net")} ${o.merchant_net_amt.toFixed(2)} SGD → ${t("pending")}`,
+      });
+    },
+    onError: () => toast.error("Simulation failed, please retry"),
+  });
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>
+      <TopNav merchantName="Merlion Specialty Coffee Pte. Ltd." uen="202318920W" />
+      <div className="mx-auto flex max-w-[1400px]">
+        <SideNav view={view} />
+        <main className="min-w-0 flex-1 px-6 pb-32 pt-6">
+          <h1 className="mb-5 text-2xl font-semibold tracking-tight text-foreground">
+            {t(view === "merchant" ? "merchantView" : "agentView")}
+          </h1>
+          {view === "merchant" ? <MerchantView /> : <AgentView />}
+        </main>
+      </div>
+      <Dock
+        view={view}
+        onView={(v) => navigate({ search: v === "agent" ? { view: "agent" } : {} })}
+        onSimulate={() => sim.mutate()}
+        simulating={sim.isPending}
       />
     </div>
   );
