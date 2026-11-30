@@ -39,3 +39,15 @@ export const agentOverviewQuery = () =>
       return { merchants: merchants.data ?? [], orders: orders.data ?? [], withdrawals: withdrawals.data ?? [], fees: fees.data ?? [], ledgers: ledgers.data ?? [] };
     },
   });
+
+export const merchantRefundsQuery = (code: string) =>
+  queryOptions({
+    queryKey: ["merchant-refunds", code],
+    queryFn: async () => {
+      const { data: merchant, error } = await supabase.from("merchants").select("id").eq("merchant_code", code).single();
+      if (error) throw error;
+      const { data, error: e2 } = await supabase.from("refund_orders").select("*").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(500);
+      if (e2) throw e2;
+      return data;
+    },
+  });

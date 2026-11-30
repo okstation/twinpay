@@ -35,3 +35,4 @@ use the editor.
 - Fee/FX/split math mirrored in `src/lib/fx.ts`, `src/lib/split.ts`, `src/lib/gst.ts` with tests in `src/test/`; keep them in sync with the SQL functions.
 - Platform fees are treated as GST-inclusive (9%) when showing net fee vs GST.
 - New-merchant registration lives on its own `/register` route (not inside the merchant dashboard); I18nProvider sits in `__root.tsx` so every route shares one language context.
+- Refunds are read from `refund_orders` (read-only demo table); fee is returned pro-rata to the refunded share, net deducted = refund − fee returned; failed refunds deduct nothing.

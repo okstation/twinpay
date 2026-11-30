@@ -206,6 +206,72 @@ export type Database = {
           },
         ]
       }
+      refund_orders: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          currency: string
+          fee_refund_amt: number
+          id: string
+          merchant_id: string | null
+          net_deduct_amt: number
+          original_amount: number
+          original_order_no: string
+          payment_order_id: string | null
+          reason: string
+          refund_amount: number
+          refund_no: string
+          status: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          currency?: string
+          fee_refund_amt?: number
+          id?: string
+          merchant_id?: string | null
+          net_deduct_amt: number
+          original_amount: number
+          original_order_no: string
+          payment_order_id?: string | null
+          reason: string
+          refund_amount: number
+          refund_no: string
+          status?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          currency?: string
+          fee_refund_amt?: number
+          id?: string
+          merchant_id?: string | null
+          net_deduct_amt?: number
+          original_amount?: number
+          original_order_no?: string
+          payment_order_id?: string | null
+          reason?: string
+          refund_amount?: number
+          refund_no?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refund_orders_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "refund_orders_payment_order_id_fkey"
+            columns: ["payment_order_id"]
+            isOneToOne: false
+            referencedRelation: "payment_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       withdrawal_orders: {
         Row: {
           applied_fx_rate: number

@@ -1,10 +1,10 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { ArrowLeftRight, Building2, IdCard, Landmark, LayoutGrid, Receipt, Store, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Building2, IdCard, Landmark, LayoutGrid, Receipt, RotateCcw, Store, type LucideIcon } from "lucide-react";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type View = "merchant" | "agent";
-export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "merchants" | "settlement";
+export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "merchants" | "settlement";
 
 const route = getRouteApi("/");
 
@@ -12,6 +12,7 @@ const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]
   merchant: [
     { key: "navDashboard", icon: LayoutGrid, page: "overview" },
     { key: "navTx", icon: Receipt, page: "transactions" },
+    { key: "navRefunds", icon: RotateCcw, page: "refunds" },
     { key: "navPayout", icon: ArrowLeftRight, page: "payouts" },
     { key: "navProfile", icon: IdCard, page: "profile" },
     { key: "navBank", icon: Landmark, page: "bank" },

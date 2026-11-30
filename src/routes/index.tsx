@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { agentOverviewQuery, merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { agentOverviewQuery, merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { TopNav } from "@/components/app/TopNav";
 import { SideNav, type View, type MerchantPage } from "@/components/app/SideNav";
@@ -12,6 +12,7 @@ import { MerchantDashboard } from "@/components/app/MerchantDashboard";
 import { TransactionsPage } from "@/components/app/TransactionsPage";
 import { PayoutsPage } from "@/components/app/PayoutsPage";
 import { BankPage, ProfilePage } from "@/components/app/ProfilePage";
+import { RefundsPage } from "@/components/app/RefundsPage";
 import { OutletsPage } from "@/components/app/OutletsPage";
 import { AgentView } from "@/components/app/AgentView";
 import { AgentMerchants } from "@/components/app/AgentMerchants";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string } =>
     ({
       ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
-      ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "bank", "outlets", "merchants", "settlement"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
+      ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "bank", "outlets", "refunds", "merchants", "settlement"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
       ...(typeof search["q"] === "string" ? { q: search["q"] } : {}),
       ...(typeof search["channel"] === "string" ? { channel: search["channel"] } : {}),
       ...(typeof search["terminal"] === "string" ? { terminal: search["terminal"] } : {}),
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/")({
     Promise.all([
       context.queryClient.ensureQueryData(merchantDashboardQuery(CURRENT_MERCHANT_CODE)),
       context.queryClient.ensureQueryData(agentOverviewQuery()),
+      context.queryClient.ensureQueryData(merchantRefundsQuery(CURRENT_MERCHANT_CODE)),
     ]),
   head: () => ({
     meta: [
@@ -76,9 +78,9 @@ function Dashboard() {
         <SideNav view={view} page={page} />
         <main className="min-w-0 flex-1 px-6 pb-32 pt-6">
           <h1 className="mb-5 text-2xl font-semibold tracking-tight text-foreground">
-            {view === "agent" ? t(page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", profile: "navProfile", bank: "navBank", outlets: "navOutlets" } as const)[page as "transactions"] ?? "navDashboard")}
+            {view === "agent" ? t(page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", profile: "navProfile", bank: "navBank", outlets: "navOutlets", refunds: "navRefunds" } as const)[page as "transactions"] ?? "navDashboard")}
           </h1>
-          {view === "agent" ? (page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "profile" ? <ProfilePage /> : page === "bank" ? <BankPage /> : page === "outlets" ? <OutletsPage /> : <MerchantDashboard />}
+          {view === "agent" ? (page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "profile" ? <ProfilePage /> : page === "bank" ? <BankPage /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : <MerchantDashboard />}
         </main>
       </div>
       <Dock
