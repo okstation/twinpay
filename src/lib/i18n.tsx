@@ -12,6 +12,7 @@ const dict = {
   applicationDocuments: { "zh-Hans": "提交文件", en: "Submitted documents" },
   docacra: { "zh-Hans": "ACRA BizFile 商业登记凭证", en: "ACRA BizFile" },
   docidentity: { "zh-Hans": "董事身份证件 / 护照", en: "Director ID / passport" },
+  docpassport: { "zh-Hans": "法人 / 董事护照", en: "Director passport" },
   docidentity_front: { "zh-Hans": "法人 / 董事身份证件（正面）", en: "Director ID (front)" },
   docidentity_back: { "zh-Hans": "法人 / 董事身份证件（反面）", en: "Director ID (back)" },
   docaddress_proof: { "zh-Hans": "法人地址证明", en: "Director proof of address" },

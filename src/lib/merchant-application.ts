@@ -1,5 +1,5 @@
 import { z } from "zod";
-export const DOCUMENT_KINDS = ["acra", "identity_front", "identity_back", "address_proof", "business_proof", "premises_photo", "bank"] as const;
+export const DOCUMENT_KINDS = ["acra", "passport", "identity_front", "identity_back", "address_proof", "business_proof", "premises_photo", "bank"] as const;
 export const STORED_DOCUMENT_KINDS = [...DOCUMENT_KINDS, "identity"] as const;
 export const DOCUMENT_LIMIT = 5 * 1024 * 1024;
 export const documentSchema = z.object({ kind: z.enum(STORED_DOCUMENT_KINDS), name: z.string().min(1).max(200), path: z.string().min(1), mime: z.enum(["application/pdf", "image/jpeg", "image/png"]), size: z.number().int().min(1).max(DOCUMENT_LIMIT), uploaded_at: z.string().datetime() });

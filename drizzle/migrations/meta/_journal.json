@@ -148,6 +148,13 @@
       "when": 1796068789081,
       "tag": "0020_expanded_kyc_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796068900053,
+      "tag": "0021_keep_director_passport_document",
+      "breakpoints": true
     }
   ]
 }

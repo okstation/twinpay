@@ -21,11 +21,11 @@ describe("merchant registration linkage", () => {
 });
 
 describe("expanded KYC document kinds", () => {
-  it("accepts all seven onboarding documents and rejects duplicates", async () => {
+  it("accepts all eight onboarding documents and rejects duplicates", async () => {
     const { DOCUMENT_KINDS } = await import("@/lib/merchant-application");
     const doc = (kind: string) => ({ kind, name: `${kind}.pdf`, path: `u/a/${kind}.pdf`, mime: "application/pdf", size: 100, uploaded_at: "2026-12-01T00:00:00.000Z" });
     const base = { contact_name: "Test Contact", contact_email: "a@example.test", registered_address: "10 Test Street", business_website: "" };
-    expect(DOCUMENT_KINDS).toEqual(["acra", "identity_front", "identity_back", "address_proof", "business_proof", "premises_photo", "bank"]);
+    expect(DOCUMENT_KINDS).toEqual(["acra", "passport", "identity_front", "identity_back", "address_proof", "business_proof", "premises_photo", "bank"]);
     expect(contactSchema.safeParse({ ...base, documents: DOCUMENT_KINDS.map(doc) }).success).toBe(true);
     expect(contactSchema.safeParse({ ...base, documents: [doc("identity_front"), doc("identity_front")] }).success).toBe(false);
   });

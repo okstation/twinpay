@@ -23,5 +23,7 @@
 - [ ] Activate platform administrator tem411417@gmail.com (waiting for first verified sign-in).
 - [x] Adjust bank/company navigation, remove merchant child-account entry, separate platform header, and add welcome/login with registration entry; desktop/mobile navigation verified.
 - [x] Unify login/registration with verified email and instrument login attempts, registration start, submission and completion; 20 tests passed, four event schemas validated.
-- [ ] Repair existing submit_merchant_application_details ambiguous document alias (SQLSTATE 42702) and verify successful submission/readback; blocked because database mutation tools are unavailable.
+- [x] Repair existing submit_merchant_application_details ambiguous document alias (SQLSTATE 42702); function recreated with a distinct alias in migration 0020 and re-applied in 0021.
+- [x] Keep 法人 / 董事护照 (director passport) as an onboarding document: 8 kinds, upload limit raised to 8, label in 简体/EN, tests and register page verified.
+- [ ] Verify successful application submission/readback end-to-end with a signed-in email account; requires a real sign-in session.
 - [ ] Verify actual email-link delivery and return sign-in; requires recipient opening the verification email.
