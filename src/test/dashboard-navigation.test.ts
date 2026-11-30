@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { dashboardPage, merchantNavigation } from "@/lib/dashboard-navigation";
 
 describe("Separated merchant and platform navigation", () => {
+  it("places merchant information first and API settings last", () => {
+    expect(merchantNavigation[0]).toBe("profile");
+    expect(merchantNavigation.at(-1)).toBe("api");
+  });
   it("places bank accounts immediately above payouts", () => {
     expect(merchantNavigation.indexOf("bank") + 1).toBe(merchantNavigation.indexOf("payouts"));
   });

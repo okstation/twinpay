@@ -93,9 +93,9 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>
-      <TopNav view={view} merchantName={merchantData.merchant.merchant_name} uen={merchantData.merchant.uen_number ?? "—"} />
+      <TopNav view={view} />
       <div className="mx-auto flex max-w-[1600px]">
-        <SideNav view={view} page={page as MerchantPage} />
+        <SideNav view={view} page={page as MerchantPage} merchantName={merchantData.merchant.merchant_name} uen={merchantData.merchant.uen_number ?? "—"} />
         <main className="mx-auto min-w-0 max-w-[1280px] flex-1 px-8 pb-32 pt-8">
           <h1 className="mb-7 text-2xl font-semibold text-foreground">
             {page === "admins" ? c.admins : page === "bank" ? t("navBank") : page === "profile" ? c.information : view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}

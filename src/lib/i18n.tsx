@@ -3,6 +3,7 @@ import { createContext, useContext, useState, type Context, type ReactNode } fro
 export type Lang = "zh-Hans" | "en";
 
 const dict = {
+  navSettingsGroup: { "zh-Hans": "设置", en: "Settings" },
   navBusinessGroup: { "zh-Hans": "业务管理", en: "Business" },
   navFundsGroup: { "zh-Hans": "资金与渠道", en: "Funds & channels" },
   navAnalyticsGroup: { "zh-Hans": "监控与分析", en: "Monitoring & analytics" },

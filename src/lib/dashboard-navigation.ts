@@ -7,4 +7,4 @@ export function dashboardPage(view: "merchant" | "agent", page: string) {
   return page;
 }
 
-export const merchantNavigation = ["overview", "transactions", "refunds", "bank", "payouts", "outlets"] as const;
+export const merchantNavigation = ["profile", "overview", "transactions", "refunds", "bank", "payouts", "outlets", "api"] as const;
