@@ -6,7 +6,7 @@ export function BentoCard({ title, action, className, children }: { title?: stri
     <section className={cn("rounded-2xl bg-card p-6 shadow-soft", className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-2">
-          {title && <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>}
+          {title && <h2 className="text-base font-semibold text-foreground">{title}</h2>}
           {action}
         </div>
       )}

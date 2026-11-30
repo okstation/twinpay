@@ -55,6 +55,7 @@ use the editor.
 - Bank account management uses manage_settlement_bank_account with atomic add/edit/delete and an ordered accounts list inside settlement_bank; mirror its first account at the root to preserve existing payout readers, and restrict anonymous writes to the fixed unowned demo merchant.
 
 - Use ceramic-app surface/shadow tokens and sidebar aliases to the canvas for seamless presentation.
+- Animate the sidebar selection with a scoped Motion shared layout and reduced-motion support; keep navigation ordering and access filtering independent of animation.
 - Keep the dock simulation request in payment-simulation with fixed demo inputs; database RPCs remain the only source of fee calculations and ledger writes.
 - Overview trends use actual daily payment totals, not invented balance history.
 - Agent reports normalize FX snapshots to SGD using original base rates and keep pending totals by currency to prevent invalid sums.

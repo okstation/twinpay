@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Brighten desktop surfaces, clarify dashboard card outlines and enlarge sidebar text to 16px; merchant/agent navigation, matching highlight bounds, sampled spring overshoot, reduced motion and 1826×1275/1440×900 layouts verified; seven regression tests passed.
 - [x] Apply reference-style mist sidebar, white capsule selection and lower/spaced menu placement; neutral content colors and merchant/platform navigation verified at 1975×1275, seven regression tests passed.
 - [x] Remove sidebar group captions and apply the selected maritime/indigo semantic palette throughout merchant, platform, login and registration surfaces; desktop appearance/menu switching verified at 1975×1275, six navigation tests passed.
 - [x] Replace floating/centered sidebar with integrated edge-aligned desktop navigation; merchant/platform menu clicks and active states verified at 1975×1275 and 1440×900, six navigation regression tests passed.

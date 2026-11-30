@@ -38,7 +38,7 @@ export function MerchantDashboard() {
       <div className="grid grid-cols-3 gap-5">
         <BentoCard className="col-span-2 flex min-h-[300px] flex-col p-8">
           <div className="flex items-center justify-between gap-4">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="size-4" />{en ? "Available balance" : "可提现余额"}</p>
+            <p className="flex items-center gap-2 text-base font-medium text-foreground"><Wallet className="size-5 text-muted-foreground" />{en ? "Available balance" : "可提现余额"}</p>
             <div role="group" aria-label={en ? "Balance currency" : "余额币种"} className="flex items-center gap-1 rounded-full bg-muted/60 p-1">
               {["SGD", "USD"].map(c => <Button key={c} variant="ghost" size="sm" aria-pressed={currency === c} onClick={() => setCurrency(c)} className={cn("h-7 rounded-full px-3 text-xs", currency === c ? "bg-card text-foreground shadow-soft hover:bg-card" : "text-muted-foreground")}>{c}</Button>)}
             </div>
@@ -58,12 +58,12 @@ export function MerchantDashboard() {
           </div>
         </BentoCard>
         <BentoCard className="flex flex-col justify-between gap-8 p-8">
-          <div><p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground"><Clock3 className="size-3.5" />{en ? "T+0 · Pending settlement" : "T+0 在途待清算"}</p><Money value={ledger?.pending_balance ?? 0} currency={currency} size="md" /><p className="mt-2 text-[11px] text-subtle-foreground">{en ? "Awaiting upstream clearing" : "等待上游机构清算"}</p></div>
-          <div><p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" />{en ? "Frozen for withdrawal" : "提现冻结中"}</p><Money value={ledger?.frozen_balance ?? 0} currency={currency} size="md" /></div>
+          <div><p className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground"><Clock3 className="size-4 text-muted-foreground" />{en ? "T+0 · Pending settlement" : "T+0 在途待清算"}</p><Money value={ledger?.pending_balance ?? 0} currency={currency} size="md" /><p className="mt-2 text-xs text-subtle-foreground">{en ? "Awaiting upstream clearing" : "等待上游机构清算"}</p></div>
+          <div className="border-t border-border pt-6"><p className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground"><LockKeyhole className="size-4 text-muted-foreground" />{en ? "Frozen for withdrawal" : "提现冻结中"}</p><Money value={ledger?.frozen_balance ?? 0} currency={currency} size="md" /></div>
         </BentoCard>
       </div>
 
-      <section aria-label={en ? "Merchant summary" : "商户速览"} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs text-muted-foreground">
+      <section aria-label={en ? "Merchant summary" : "商户速览"} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm text-muted-foreground">
         <span className="font-medium text-foreground">{data.merchant.merchant_name}</span>
         <span>ACRA UEN: <span className="tabular-nums">{data.merchant.uen_number ?? "—"}</span></span>
         <span>{en ? "Default clearing bank" : "默认清算行"}: <span className="tabular-nums">{bank.bank_name ?? "—"} {bank.account_no ?? ""}</span></span>
