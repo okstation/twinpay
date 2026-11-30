@@ -33,7 +33,7 @@ export function WelcomePage() {
       </div>
       <h2 className="text-2xl font-semibold">{english ? "Welcome back" : "欢迎回来"}</h2>
       <p className="mb-6 mt-2 text-sm text-muted-foreground">{view === "agent" ? (english ? "Sign in to your platform management account." : "登录您的平台管理账户") : (english ? "Sign in with your merchant management email." : "使用您的商户管理邮箱登录")}</p>
-      {session.data ? <Button asChild className="h-12 w-full"><Link to="/" search={view === "agent" ? { view: "agent" } : { demo: true }}>{english ? "Continue to account" : "进入账户"}<ArrowRight /></Link></Button> : <RegistrationAccess welcome />}
+      {session.data ? <Button asChild className="h-12 w-full"><Link to="/" search={{ view }}>{english ? "Continue to account" : "进入账户"}<ArrowRight /></Link></Button> : <RegistrationAccess key={view} welcome accountType={view} />}
       {view === "merchant" && <div className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-5"><span className="text-sm text-muted-foreground">{english ? "New to LionPay?" : "还没有商户账户？"}</span><Button asChild variant="ghost" size="sm"><Link to="/register"><UserPlus className="size-4" />{t("registerEntry")}<ArrowRight className="size-4" /></Link></Button></div>}
       <div className="mt-7 text-center"><Button variant="link" size="sm" className="text-xs text-muted-foreground" asChild><Link to="/" search={{ demo: true, ...(view === "agent" ? { view: "agent" as const } : {}) }}>{english ? "Explore the demo" : "查看演示"}<ArrowRight className="size-3.5" /></Link></Button></div>
     </main>

@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.login_attempt": {
+      "event_schema_version": 1,
+      "description": "用户提交邮箱登录请求时触发，区分商户与平台登录，不收集邮箱。",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "merchant",
+              "agent"
+            ],
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "email_link"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type",
+          "method"
+        ],
+        "type": "object"
+      }
+    },
+    "project.registration_completed": {
+      "event_schema_version": 1,
+      "description": "开户申请已成功保存后触发；不代表审核通过或账户已启用。",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "enum": [
+              "email"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      }
+    },
+    "project.registration_started": {
+      "event_schema_version": 1,
+      "description": "首次填写注册邮箱或开户资料时触发，每次打开表单只记录一次。",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "enum": [
+              "email"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      }
+    },
+    "project.registration_submitted": {
+      "event_schema_version": 1,
+      "description": "有效开户资料提交请求返回时触发，记录成功或失败以及已上传文件数量，不记录文件内容。",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_count": {
+            "maximum": 3,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "result": {
+            "enum": [
+              "success",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "document_count"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

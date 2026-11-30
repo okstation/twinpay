@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Info, Loader2, Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ export function ApplicationForm() {
   const [files, setFiles] = useState<Partial<Record<typeof DOCUMENT_KINDS[number], File>>>({});
   const [code, setCode] = useState("");
   const [contactError, setContactError] = useState(false);
+  const started = useRef(false);
 
   const mut = useMutation({
     mutationFn: async ({ payload, details }: { payload: NonNullable<ReturnType<typeof validateApplication>["payload"]>; details: ReturnType<typeof contactSchema.parse> }) => {
@@ -42,12 +43,16 @@ export function ApplicationForm() {
           const parsed = contactSchema.shape.documents.element.parse({ kind, name: file.name, size: file.size, mime: file.type, path, uploaded_at: new Date().toISOString() });
           documents.push(parsed);
         }
-        return await submitDetails({ data: { ...payload, p_business_type: payload.p_business_type as "POS" | "ONLINE" | "HYBRID", p_bank: payload.p_bank ? { ...payload.p_bank, bank_name: payload.p_bank.bank_name ?? "" } : null, details: { ...details, documents } } });
+        const result = await submitDetails({ data: { ...payload, p_business_type: payload.p_business_type as "POS" | "ONLINE" | "HYBRID", p_bank: payload.p_bank ? { ...payload.p_bank, bank_name: payload.p_bank.bank_name ?? "" } : null, details: { ...details, documents } } });
+        window.__lovableEvents?.track?.("project.registration_submitted", { result: "success", document_count: documents.length });
+        return result;
       } catch (error) {
+        window.__lovableEvents?.track?.("project.registration_submitted", { result: "failed", document_count: documents.length });
         throw error;
       }
     },
     onSuccess: (code) => {
+      window.__lovableEvents?.track?.("project.registration_completed", { method: "email" });
       void qc.invalidateQueries({ queryKey: ["agent-overview"] });
       setCode(code); setFiles({});
       void qc.invalidateQueries({ queryKey: ["private-applications"] });
@@ -76,7 +81,13 @@ export function ApplicationForm() {
 
   return (
     <BentoCard title={t("newApplication")} className="md:col-span-12">
+      <div onChangeCapture={() => {
+        if (started.current) return;
+        started.current = true;
+        window.__lovableEvents?.track?.("project.registration_started", { method: "email" });
+      }}>
       {!session && <RegistrationAccess />}
+      {session?.user.email && <p className="break-all text-sm text-muted-foreground">{t("contactEmail")} · {session.user.email}</p>}
       {code && <div role="status" className="my-4 border-l-2 border-success pl-3"><p className="text-sm font-medium text-success">{t("applicationSubmitted")} · {code}</p><Link to="/" className="mt-2 inline-block text-xs text-muted-foreground">{t("backToDashboard")}</Link></div>}
       <form onSubmit={onSubmit} noValidate className="mt-5 space-y-6">
       <fieldset disabled={!session || mut.isPending} className="space-y-6 disabled:opacity-60">
@@ -134,6 +145,7 @@ export function ApplicationForm() {
         <Button type="submit" disabled={mut.isPending || !session} className="w-full md:w-auto">{mut.isPending && <Loader2 className="animate-spin" />}{t("submit")}</Button>
       </fieldset>
       </form>
+      </div>
     </BentoCard>
   );
 }

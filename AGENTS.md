@@ -48,3 +48,5 @@ use the editor.
 - Use z.guid for legacy merchant IDs rather than strict RFC UUID validation so existing demo identifiers remain valid.
 - Welcome/sign-in lives at `/login` and on the unsigned-in default `/`; explicit demo entry uses `demo=true`, preserving dashboard search-param navigation without treating demo access as authentication.
 - Normalize obsolete or cross-view dashboard pages through dashboard-navigation before rendering, keeping platform and merchant surfaces separate.
+- Email-link access uses the existing Cloud Auth identity and requires verification; login never auto-creates accounts, while registration may create them.
+- Product events fire directly in existing user-action/mutation handlers with closed, non-personal schemas; registration completion means the application was saved, not approved.

@@ -22,3 +22,6 @@
 - [x] Configure confirmed-email platform administrator assignment.
 - [ ] Activate platform administrator tem411417@gmail.com (waiting for first verified sign-in).
 - [x] Adjust bank/company navigation, remove merchant child-account entry, separate platform header, and add welcome/login with registration entry; desktop/mobile navigation verified.
+- [x] Unify login/registration with verified email and instrument login attempts, registration start, submission and completion; 20 tests passed, four event schemas validated.
+- [ ] Repair existing submit_merchant_application_details ambiguous document alias (SQLSTATE 42702) and verify successful submission/readback; blocked because database mutation tools are unavailable.
+- [ ] Verify actual email-link delivery and return sign-in; requires recipient opening the verification email.
