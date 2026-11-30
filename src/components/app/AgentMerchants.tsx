@@ -15,14 +15,14 @@ import { BentoCard } from "./Card";
 import { FeeChangeLog } from "./FeeChangeLog";
 
 const CHANNELS = ["PayNow QR", "Alipay+", "WeChat Pay", "云闪付", "Visa / Mastercard"];
-type Pricing = { upstream: number; merchant: number; fx: number; service: number; fixed: number };
-const ZERO: Pricing = { upstream: 0, merchant: 0, fx: 0, service: 0, fixed: 0 };
+type Pricing = { upstream: number; merchant: number; fx: number; service: number; fixed: number; settlement: number };
+const ZERO: Pricing = { upstream: 0, merchant: 0, fx: 0, service: 0, fixed: 0, settlement: 1 };
 const DEFAULTS: Record<string, Pricing> = {
-  "PayNow QR": { upstream: 0.6, merchant: 0.9, fx: 0.2, service: 0.3, fixed: 1 },
-  "Alipay+": { upstream: 2.2, merchant: 2.5, fx: 0.2, service: 0.3, fixed: 1 },
-  "WeChat Pay": { upstream: 2.2, merchant: 2.5, fx: 0.2, service: 0.3, fixed: 1 },
-  "云闪付": { upstream: 1.8, merchant: 2.2, fx: 0.2, service: 0.3, fixed: 1 },
-  "Visa / Mastercard": { upstream: 2.4, merchant: 2.8, fx: 0.2, service: 0.3, fixed: 1 },
+  "PayNow QR": { upstream: 0.6, merchant: 0.9, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
+  "Alipay+": { upstream: 2.2, merchant: 2.5, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
+  "WeChat Pay": { upstream: 2.2, merchant: 2.5, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
+  "云闪付": { upstream: 1.8, merchant: 2.2, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
+  "Visa / Mastercard": { upstream: 2.4, merchant: 2.8, fx: 0.2, service: 0.3, fixed: 1, settlement: 1 },
 };
 
 const pct = (rate: number) => Math.round(rate * 1_000_000) / 10_000;
@@ -121,12 +121,13 @@ function DecimalInput({ id, value, onChange, integerOnly = false, className }: {
   );
 }
 
-function RateField({ id, label, value, onChange, unit = "%" }: { id: string; label: string; value: number; onChange: (v: number) => void; unit?: string }) {
+function RateField({ id, label, value, onChange, unit = "%", prefix, integerOnly = false }: { id: string; label: string; value: number; onChange: (v: number) => void; unit?: string; prefix?: string; integerOnly?: boolean }) {
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="text-[11px] text-muted-foreground">{label}</label>
       <div className="flex items-center rounded-lg border border-input bg-card px-2">
-        <DecimalInput id={id} value={value} onChange={onChange}
+        {prefix && <span className="shrink-0 pr-1 text-sm font-semibold text-muted-foreground">{prefix}</span>}
+        <DecimalInput id={id} value={value} onChange={onChange} integerOnly={integerOnly}
           className="min-w-0 w-full bg-transparent py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
         <span className="shrink-0 text-xs text-muted-foreground">{unit}</span>
       </div>
@@ -153,7 +154,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
     const next: Record<string, Pricing> = {};
     for (const c of CHANNELS) {
       const f = data.fees.find((x) => x.merchant_id === merchant.id && x.channel_code === c);
-      next[c] = f ? { upstream: pct(f.upstream_cost_rate), merchant: pct(f.merchant_fee_rate), fx: pct(f.fx_markup_rate), service: pct(f.service_fee_rate), fixed: f.fixed_fee } : (DEFAULTS[c] ?? ZERO);
+      next[c] = f ? { upstream: pct(f.upstream_cost_rate), merchant: pct(f.merchant_fee_rate), fx: pct(f.fx_markup_rate), service: pct(f.service_fee_rate), fixed: f.fixed_fee, settlement: f.settlement_days } : (DEFAULTS[c] ?? ZERO);
     }
     setRates(next); setOriginal(next); setTyped(""); setConfirmOpen(false);
   }, [merchant, data.fees]);
@@ -165,14 +166,14 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
   try { preview = paymentFees(amount, cur.upstream / 100, cur.merchant / 100, cur.service / 100, cur.fixed); } catch { /* Invalid input is displayed below. */ }
   const valid = CHANNELS.every((c) => {
     const r = rates[c];
-    return r && Object.values(r).every((v) => Number.isFinite(v) && v >= 0) && r.upstream <= 10 && r.merchant <= 10 && r.fx <= 5 && r.merchant >= r.upstream && r.merchant + r.service < 100;
+    return r && Object.values(r).every((v) => Number.isFinite(v) && v >= 0) && r.upstream <= 10 && r.merchant <= 10 && r.fx <= 5 && r.merchant >= r.upstream && r.merchant + r.service < 100 && Number.isInteger(r.settlement) && r.settlement <= 30;
   });
 
-  const FIELDS: [keyof Pricing, string][] = [["upstream", t("upstreamCost")], ["merchant", t("merchantRate")], ["service", t("serviceRate")], ["fixed", t("fixedServiceFee")], ["fx", t("fxMarkup")]];
+  const FIELDS: [keyof Pricing, string][] = [["upstream", t("upstreamCost")], ["merchant", t("merchantRate")], ["service", t("serviceRate")], ["fixed", t("fixedServiceFee")], ["fx", t("fxMarkup")], ["settlement", t("settlementCycle")]];
   const changes = CHANNELS.flatMap((c) => FIELDS.filter(([k]) => (original[c]?.[k] ?? 0) !== (rates[c]?.[k] ?? 0)).map(([k, label]) => ({ c, k, label, from: original[c]?.[k] ?? 0, to: rates[c]?.[k] ?? 0 })));
-  const fmt = (k: keyof Pricing, v: number) => (k === "fixed" ? v.toFixed(2) : `${v.toFixed(2)}%`);
+  const fmt = (k: keyof Pricing, v: number) => (k === "settlement" ? `T+${v}` : k === "fixed" ? v.toFixed(2) : `${v.toFixed(2)}%`);
   const show = (v: number, f: (n: number) => string) => (Number.isFinite(v) ? f(v) : "—");
-  const bigMove = changes.some((x) => x.k !== "fixed" && Math.abs(x.to - x.from) >= 0.5);
+  const bigMove = changes.some((x) => x.k !== "fixed" && x.k !== "settlement" && Math.abs(x.to - x.from) >= 0.5);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -180,7 +181,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
       if (!valid) throw new Error("Invalid fees");
       for (const c of CHANNELS) {
         const r = rates[c]; if (!r) continue;
-        const { error } = await supabase.rpc("update_fee_config_with_service", { p_merchant_id: merchant.id, p_channel: c, p_upstream: r.upstream / 100, p_merchant: r.merchant / 100, p_fx: r.fx / 100, p_service: r.service / 100, p_fixed: r.fixed });
+        const { error } = await supabase.rpc("update_fee_config_with_service", { p_merchant_id: merchant.id, p_channel: c, p_upstream: r.upstream / 100, p_merchant: r.merchant / 100, p_fx: r.fx / 100, p_service: r.service / 100, p_fixed: r.fixed, p_settlement_days: r.settlement });
         if (error) throw error;
       }
     },
@@ -207,6 +208,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
             <RateField id="r-mr" label={t("merchantRate")} value={cur.merchant} onChange={(v) => set("merchant", v)} />
             <RateField id="r-fixed" label={t("fixedServiceFee")} value={cur.fixed} unit={t("txCurrencyUnit")} onChange={(v) => set("fixed", v)} />
             <RateField id="r-fx" label={t("fxMarkup")} value={cur.fx} onChange={(v) => set("fx", v)} />
+            <RateField id="r-settle" label={t("settlementCycle")} value={cur.settlement} prefix="T+" unit={t("days")} integerOnly onChange={(v) => set("settlement", v)} />
           </div>
           <div className="space-y-3 border-t border-border pt-4">
             <RateField id="r-amount" label={`${t("paymentPreview")} (SGD)`} value={amount} unit="SGD" onChange={setAmount} />

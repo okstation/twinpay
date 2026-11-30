@@ -99,6 +99,13 @@
       "when": 1796064627992,
       "tag": "0013_default_service_fx_fees",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796065097137,
+      "tag": "0014_fee_config_settlement_days",
+      "breakpoints": true
     }
   ]
 }

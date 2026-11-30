@@ -6,16 +6,17 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 
-type Rates = { upstream: number; merchant: number; fx: number; service: number; fixed: number };
+type Rates = { upstream: number; merchant: number; fx: number; service: number; fixed: number; settlement_days?: number };
 const FIELDS = [
   { k: "upstream", label: "upstreamCost", pct: true },
   { k: "merchant", label: "merchantRate", pct: true },
   { k: "service", label: "serviceRate", pct: true },
   { k: "fixed", label: "fixedServiceFee", pct: false },
   { k: "fx", label: "fxMarkup", pct: true },
+  { k: "settlement_days", label: "settlementCycle", pct: false },
 ] as const;
 
-const fmt = (v: number | undefined, pct: boolean) => v == null ? "—" : pct ? `${(v * 100).toFixed(2)}%` : v.toFixed(2);
+const fmt = (v: number | undefined, pct: boolean, k?: string) => v == null ? "—" : k === "settlement_days" ? `T+${v}` : pct ? `${(v * 100).toFixed(2)}%` : v.toFixed(2);
 
 export function FeeChangeLog({ merchants }: { merchants: { id: string; merchant_name: string; merchant_code: string }[] }) {
   const { t } = useI18n();
@@ -63,8 +64,8 @@ export function FeeChangeLog({ merchants }: { merchants: { id: string; merchant_
                           return (
                             <li key={k} className={cn(!changed && "text-muted-foreground/70")}>
                               <span className="text-muted-foreground">{t(label)} </span>
-                              {o && changed && <><span className="text-muted-foreground line-through">{fmt(o[k], pct)}</span> → </>}
-                              <span className={cn(changed ? "font-semibold text-foreground" : "")}>{fmt(n[k], pct)}</span>
+                              {o && changed && <><span className="text-muted-foreground line-through">{fmt(o[k], pct, k)}</span> → </>}
+                              <span className={cn(changed ? "font-semibold text-foreground" : "")}>{fmt(n[k], pct, k)}</span>
                             </li>
                           );
                         })}

@@ -97,6 +97,8 @@ const dict = {
   submitted: { "zh-Hans": "进件已提交，状态 PENDING，等待代理商审核", en: "Application submitted as PENDING for agent review" },
   submitFailed: { "zh-Hans": "提交失败，请稍后重试", en: "Submission failed, please try again" },
   recentPayouts: { "zh-Hans": "最近提现指令", en: "Recent payouts" },
+  settlementCycle: { "zh-Hans": "结算周期", en: "Settlement cycle" },
+  days: { "zh-Hans": "天", en: "days" },
   settlement: { "zh-Hans": "清算与出款控制台", en: "Settlement & payouts" },
   merchantsPricing: { "zh-Hans": "商户费率", en: "Merchants & pricing" },
   gmv: { "zh-Hans": "平台总交易流水 GMV", en: "Platform GMV" },

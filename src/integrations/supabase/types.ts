@@ -315,6 +315,7 @@ export type Database = {
           merchant_fee_rate: number
           merchant_id: string | null
           service_fee_rate: number
+          settlement_days: number
           upstream_cost_rate: number
         }
         Insert: {
@@ -325,6 +326,7 @@ export type Database = {
           merchant_fee_rate?: number
           merchant_id?: string | null
           service_fee_rate?: number
+          settlement_days?: number
           upstream_cost_rate?: number
         }
         Update: {
@@ -335,6 +337,7 @@ export type Database = {
           merchant_fee_rate?: number
           merchant_id?: string | null
           service_fee_rate?: number
+          settlement_days?: number
           upstream_cost_rate?: number
         }
         Relationships: [
@@ -841,18 +844,32 @@ export type Database = {
         }
         Returns: undefined
       }
-      update_fee_config_with_service: {
-        Args: {
-          p_channel: string
-          p_fixed: number
-          p_fx: number
-          p_merchant: number
-          p_merchant_id: string
-          p_service: number
-          p_upstream: number
-        }
-        Returns: undefined
-      }
+      update_fee_config_with_service:
+        | {
+            Args: {
+              p_channel: string
+              p_fixed: number
+              p_fx: number
+              p_merchant: number
+              p_merchant_id: string
+              p_service: number
+              p_upstream: number
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_channel: string
+              p_fixed: number
+              p_fx: number
+              p_merchant: number
+              p_merchant_id: string
+              p_service: number
+              p_settlement_days: number
+              p_upstream: number
+            }
+            Returns: undefined
+          }
       update_merchant_phone: {
         Args: { p_merchant_code: string; p_phone: string }
         Returns: undefined
