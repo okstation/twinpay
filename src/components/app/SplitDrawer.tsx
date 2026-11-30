@@ -55,6 +55,11 @@ function Body({ order: o, t }: { order: Order; t: ReturnType<typeof useI18n>["t"
             </li>
           ))}
         </ul>
+        <dl className="divide-y divide-border rounded-xl border border-border text-xs tabular-nums">
+          {([[t("txMerchantNo"), o.merchant_order_no], [t("txUpstreamNo"), o.upstream_order_no], [t("txTime"), o.created_at ? new Date(o.created_at).toLocaleString("en-CA", { hour12: false }) : null], [t("txRemark"), o.remark]] as const).map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 px-4 py-2"><dt className="text-muted-foreground">{k}</dt><dd className="truncate text-right font-medium text-foreground">{v ?? "—"}</dd></div>
+          ))}
+        </dl>
         <div className="rounded-xl bg-muted p-4 text-xs text-muted-foreground tabular-nums space-y-1">
           <p className="flex justify-between"><span>{t("fee")} ({(o.snap_merchant_rate * 100).toFixed(2)}%)</span><span>{o.merchant_fee_amt.toFixed(2)} {o.tx_currency}</span></p>
           <p className="flex justify-between"><span>{t("feeNet")}</span><span>{g.net.toFixed(2)}</span></p>

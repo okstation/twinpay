@@ -19,7 +19,7 @@ import { AgentMerchants } from "@/components/app/AgentMerchants";
 import { AgentSettlement } from "@/components/app/AgentSettlement";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string } =>
+  validateSearch: (search: Record<string, unknown>): { view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string; from?: string; to?: string; mno?: string; uno?: string } =>
     ({
       ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
       ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "bank", "outlets", "refunds", "merchants", "settlement"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/")({
       ...(typeof search["channel"] === "string" ? { channel: search["channel"] } : {}),
       ...(typeof search["terminal"] === "string" ? { terminal: search["terminal"] } : {}),
       ...(typeof search["status"] === "string" ? { status: search["status"] } : {}),
+      ...Object.fromEntries((["from", "to", "mno", "uno"] as const).filter((k) => typeof search[k] === "string").map((k) => [k, search[k] as string])),
     }),
   loader: ({ context }) =>
     Promise.all([

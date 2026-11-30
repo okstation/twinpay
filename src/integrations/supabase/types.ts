@@ -147,8 +147,10 @@ export type Database = {
           merchant_fee_amt: number
           merchant_id: string | null
           merchant_net_amt: number
+          merchant_order_no: string | null
           order_no: string
           outlet_name: string | null
+          remark: string | null
           settlement_status: string
           snap_merchant_rate: number
           snap_upstream_rate: number
@@ -157,6 +159,7 @@ export type Database = {
           tx_amount: number
           tx_currency: string
           upstream_fee_amt: number
+          upstream_order_no: string | null
         }
         Insert: {
           agent_profit_amt: number
@@ -166,8 +169,10 @@ export type Database = {
           merchant_fee_amt: number
           merchant_id?: string | null
           merchant_net_amt: number
+          merchant_order_no?: string | null
           order_no: string
           outlet_name?: string | null
+          remark?: string | null
           settlement_status?: string
           snap_merchant_rate: number
           snap_upstream_rate: number
@@ -176,6 +181,7 @@ export type Database = {
           tx_amount: number
           tx_currency?: string
           upstream_fee_amt: number
+          upstream_order_no?: string | null
         }
         Update: {
           agent_profit_amt?: number
@@ -185,8 +191,10 @@ export type Database = {
           merchant_fee_amt?: number
           merchant_id?: string | null
           merchant_net_amt?: number
+          merchant_order_no?: string | null
           order_no?: string
           outlet_name?: string | null
+          remark?: string | null
           settlement_status?: string
           snap_merchant_rate?: number
           snap_upstream_rate?: number
@@ -195,6 +203,7 @@ export type Database = {
           tx_amount?: number
           tx_currency?: string
           upstream_fee_amt?: number
+          upstream_order_no?: string | null
         }
         Relationships: [
           {
@@ -344,6 +353,36 @@ export type Database = {
       }
       approve_merchant: { Args: { p_merchant_id: string }; Returns: string }
       confirm_payouts: { Args: never; Returns: number }
+      create_refund: {
+        Args: {
+          p_amount: number
+          p_merchant_code: string
+          p_order_no: string
+          p_reason: string
+        }
+        Returns: {
+          completed_at: string | null
+          created_at: string | null
+          currency: string
+          fee_refund_amt: number
+          id: string
+          merchant_id: string | null
+          net_deduct_amt: number
+          original_amount: number
+          original_order_no: string
+          payment_order_id: string | null
+          reason: string
+          refund_amount: number
+          refund_no: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "refund_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_withdrawal: {
         Args: {
           p_merchant_code: string
@@ -388,8 +427,10 @@ export type Database = {
           merchant_fee_amt: number
           merchant_id: string | null
           merchant_net_amt: number
+          merchant_order_no: string | null
           order_no: string
           outlet_name: string | null
+          remark: string | null
           settlement_status: string
           snap_merchant_rate: number
           snap_upstream_rate: number
@@ -398,6 +439,7 @@ export type Database = {
           tx_amount: number
           tx_currency: string
           upstream_fee_amt: number
+          upstream_order_no: string | null
         }
         SetofOptions: {
           from: "*"
