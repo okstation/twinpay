@@ -6,3 +6,4 @@
 - [x] Transactions page rebuilt per WishPay screenshot: advanced filters, 6 stat cards, 13 columns, refund request dialog
 - [x] KYC & Outlets page + new merchant application form (PENDING)
 - [x] Agent console: profit overview, merchants & pricing drawer, T+1 settlement & payout simulator
+- [ ] Add configurable service fee and link pricing, payment deductions, merchant net, agent profit, and projections — awaiting fixed-amount vs percentage billing choice.
