@@ -69,7 +69,7 @@ const dict = {
   merchants: { "zh-Hans": "商户管理", en: "Merchants" },
   kyc: { "zh-Hans": "KYC 进件审核", en: "KYC review" },
   fees: { "zh-Hans": "费率与分账规则", en: "Fee rules" },
-  profit: { "zh-Hans": "代理商分润总览", en: "Agent overview" },
+  profit: { "zh-Hans": "业务总览", en: "Agent overview" },
   available: { "zh-Hans": "可用余额", en: "Available" },
   pending: { "zh-Hans": "待结算", en: "Pending" },
   frozen: { "zh-Hans": "冻结", en: "Frozen" },
