@@ -37,7 +37,7 @@ use the editor.
 - Fee/FX/split math mirrored in `src/lib/fx.ts`, `src/lib/split.ts`, `src/lib/gst.ts` with tests in `src/test/`; keep them in sync with the SQL functions.
 - Payment orders snapshot service rates, fixed fees and service amounts; use these snapshots for historical breakdowns and exports so pricing edits cannot recalculate past payments. Combined pricing saves through `update_fee_config_with_service`, preserving the legacy RPC signature for compatibility.
 - Platform fees are treated as GST-inclusive (9%) when showing net fee vs GST.
-- New-merchant registration lives on its own `/register` route (not inside the merchant dashboard); I18nProvider sits in `__root.tsx` so every route shares one language context.
+- Full KYC registration lives on `/register`; the login portal has a verified-email initial intake (never inside the merchant dashboard); I18nProvider sits in `__root.tsx` so every route shares one language context.
 - Refunds live in `refund_orders`; merchants request them via `create_refund` RPC (status PROCESSING). Fee returned pro-rata, net deducted = refund − fee; failed refunds deduct nothing. Order status (paid/refunding/partial/refunded) is derived client-side in `src/lib/orders.ts`.
 - Fee config changes are audited by the `merchant_fee_configs_audit` trigger into `fee_config_change_logs` (operator = JWT email or demo label), so every save path is logged without client code.
 - Demo data reads go through server functions in `src/lib/merchant-data.functions.ts` (admin client, merchant view locked to the demo merchant); business tables have no public read policies.
@@ -49,7 +49,7 @@ use the editor.
 - Uploaded onboarding documents are append-only in merchant records and have no client delete policy, preserving submitted evidence.
 - Validate per-category document counts in the shared application schema and submission RPC, and key document lists by storage path so multiple files of one category remain distinct.
 - Use z.guid for legacy merchant IDs rather than strict RFC UUID validation so existing demo identifiers remain valid.
-- Development defaults to the demo dashboard on `/`; `/login` remains the welcome entry, and demo access never constitutes authentication.
+- Signed-out `/` shows the authentication portal; explicit dashboard search parameters retain demo access, which never constitutes authentication.
 - Normalize obsolete or cross-view dashboard pages through dashboard-navigation before rendering, keeping platform and merchant surfaces separate.
 - Email-link access uses the existing Cloud Auth identity and requires verification; login never auto-creates accounts, while registration may create them.
 - Product events fire directly in existing user-action/mutation handlers with closed, non-personal schemas; registration completion means the application was saved, not approved.
@@ -60,3 +60,6 @@ use the editor.
 - Keep the dock simulation request in payment-simulation with fixed demo inputs; database RPCs remain the only source of fee calculations and ledger writes.
 - Overview trends use actual daily payment totals, not invented balance history.
 - Agent reports normalize FX snapshots to SGD using original base rates and keep pending totals by currency to prevent invalid sums.
+
+- Initial portal intake uses an authenticated SECURITY DEFINER RPC with verified email, owner locking and idempotent return; preserve private owner/admin read paths.
+- Password recovery accepts Cloud recovery links/codes, never local OTPs; keep its public reset page outside demo access.

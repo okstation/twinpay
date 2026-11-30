@@ -446,6 +446,7 @@ export type Database = {
           merchant_name: string
           outlets_and_terminals: Json | null
           registered_address: string | null
+          registration_region: string | null
           reject_reason: string | null
           settlement_bank: Json | null
           uen_number: string | null
@@ -468,6 +469,7 @@ export type Database = {
           merchant_name: string
           outlets_and_terminals?: Json | null
           registered_address?: string | null
+          registration_region?: string | null
           reject_reason?: string | null
           settlement_bank?: Json | null
           uen_number?: string | null
@@ -490,6 +492,7 @@ export type Database = {
           merchant_name?: string
           outlets_and_terminals?: Json | null
           registered_address?: string | null
+          registration_region?: string | null
           reject_reason?: string | null
           settlement_bank?: Json | null
           uen_number?: string | null
@@ -965,6 +968,10 @@ export type Database = {
           p_registered_address: string
           p_uen: string
         }
+        Returns: string
+      }
+      submit_merchant_portal_intake: {
+        Args: { p_name: string; p_phone: string; p_region: string }
         Returns: string
       }
       update_fee_config: {

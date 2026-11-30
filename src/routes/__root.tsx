@@ -128,6 +128,7 @@ function RootComponent() {
   const router = useRouter();
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") { sessionStorage.setItem("twinpay-recovery", "true"); return; }
       if (!["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) return;
       queryClient.removeQueries({ queryKey: ["private-applications"] });
       queryClient.removeQueries({ queryKey: ["private-fee-history"] });

@@ -1,10 +1,12 @@
-import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Loader2, LogOut } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { View } from "./SideNav";
 import { Button } from "@/components/ui/button";
 
-export function Dock({ view, onView, onSimulate, simulating }: { view: View; onView: (v: View) => void; onSimulate: () => void; simulating: boolean }) {
+export function Dock({ view, onView, onSimulate, simulating, onSignOut }: { view: View; onView: (v: View) => void; onSimulate: () => void; simulating: boolean; onSignOut: () => Promise<void> }) {
+   const [signingOut, setSigningOut] = useState(false);
    const { t, lang } = useI18n();
   const tab = (v: View, emoji: string, label: string) => (
     <Button variant="ghost"
@@ -32,6 +34,8 @@ export function Dock({ view, onView, onSimulate, simulating }: { view: View; onV
           {simulating ? <Loader2 className="size-4 animate-spin" /> : <span aria-hidden="true">⚡</span>}
           <span className="hidden sm:inline">{t("simulate")}</span><span className="sm:hidden">500 SGD</span>
         </Button>
+        <span className="mx-1 h-6 w-px bg-dock-foreground/15" />
+        <Button variant="ghost" size="icon" disabled={signingOut} aria-label={lang === "en" ? "Sign out" : "退出登录"} title={lang === "en" ? "Sign out" : "退出登录"} className="h-10 w-10 rounded-full text-dock-foreground/70 hover:bg-dock-foreground/10 hover:text-dock-foreground" onClick={() => { setSigningOut(true); void onSignOut().finally(() => setSigningOut(false)); }}>{signingOut ? <Loader2 className="animate-spin" /> : <LogOut />}</Button>
       </div>
     </div>
   );

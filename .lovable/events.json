@@ -20,7 +20,8 @@
           },
           "method": {
             "enum": [
-              "email_link"
+              "email_link",
+              "email_password"
             ],
             "type": "string"
           }

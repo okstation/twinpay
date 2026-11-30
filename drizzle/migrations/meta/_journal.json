@@ -169,6 +169,20 @@
       "when": 1796070131006,
       "tag": "0023_manage_multiple_settlement_bank_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796081202809,
+      "tag": "0024_merchant_portal_intake",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796081515163,
+      "tag": "0025_fix_portal_intake_email_binding",
+      "breakpoints": true
     }
   ]
 }

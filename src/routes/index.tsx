@@ -26,6 +26,7 @@ import { AgentSettlement } from "@/components/app/AgentSettlement";
 import { BankPage } from "@/components/app/ProfilePage";
 import { WelcomePage } from "@/components/app/WelcomePage";
 import { dashboardPage } from "@/lib/dashboard-navigation";
+import { showPortal } from "@/lib/auth-portal";
 import { SIMULATED_PAYMENT } from "@/lib/payment-simulation";
 
 export const Route = createFileRoute("/")({
@@ -89,7 +90,8 @@ function Dashboard() {
     onError: () => toast.error("Simulation failed, please retry"),
   });
 
-  if (!DEVELOPMENT_MODE && !account.signedIn && !search.demo && !search.view && !search.page) return <WelcomePage />;
+  if (!account.checking && showPortal(account.signedIn, !!search.demo || !!search.view || !!search.page)) return <WelcomePage />;
+  if (account.checking && !search.demo && !search.view && !search.page) return <div className="min-h-screen bg-auth-canvas" />;
 
   return (
     <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>
@@ -105,8 +107,14 @@ function Dashboard() {
       </div>
       <Dock
         view={view}
-        onView={(v) => navigate({ search: v === "agent" ? { view: "agent" } : { demo: true } })}
+        onView={(v) => navigate({ search: v === "agent" ? { view: "agent", demo: true } : { demo: true } })}
         onSimulate={() => sim.mutate()}
+        onSignOut={async () => {
+          const result = await supabase.auth.signOut();
+          if (result.error) { toast.error(lang === "en" ? "Sign out failed. Try again." : "退出未完成，请重试。"); return; }
+          await qc.cancelQueries(); qc.clear();
+          await navigate({ to: "/login", search: {}, replace: true });
+        }}
         simulating={sim.isPending}
       />
     </div>

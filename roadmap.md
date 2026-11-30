@@ -52,3 +52,9 @@
 - [x] Complete agent financial overview and per-order snapshot comparison without dropping combined service fees; mixed-currency reporting tests added.
 - [x] Complete merchant UEN/phone/KYC list, existing approval RPC and safe dynamic pricing preview; illustrative 2.2%/2.5% and monthly 300+300 verified without overwriting saved fees. Approval RPC initialization inspected; no existing pending demo merchant was available for activation testing.
 - [x] Verify demo T+1 settlement and payout receipt control loops with database and UI readback; four pending orders cleared, 1,942.50 SGD released, 10 SGD demo withdrawal confirmed and frozen balance returned to zero; 65 tests passed.
+
+## Authentication portal refresh
+- [x] Replace login with wide desktop brand/FX visual and Microsoft YaHei typography; desktop 1826×1275 and 1440×900 verified.
+- [x] Add password login, verified-email private merchant intake, password recovery and demo entry; real password login, PENDING owner readback, idempotent submission and anonymous read rejection verified.
+- [x] Show authentication portal on signed-out home and add dock logout; merchant/agent demo round trips verified; 71 tests passed.
+- [ ] Verify actual recovery email delivery and code-to-new-password flow (requires receiving the test email; privileged link minting is prohibited).

@@ -30,6 +30,14 @@
  */
 
 @theme inline {
+  --font-auth: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --color-auth-canvas: var(--auth-canvas);
+  --color-auth-primary: var(--auth-primary);
+  --color-auth-primary-hover: var(--auth-primary-hover);
+  --color-auth-sky: var(--auth-sky);
+  --color-auth-mint: var(--auth-mint);
+  --shadow-auth-card: 0 2px 12px oklch(0 0 0 / 4%), 0 0 0 1px oklch(0 0 0 / 4%);
+  --shadow-auth-button: 0 4px 12px oklch(0.546 0.245 262.881 / 22%);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -86,6 +94,11 @@
 }
 
 :root {
+  --auth-canvas: oklch(0.985 0 0);
+  --auth-primary: oklch(0.546 0.245 262.881);
+  --auth-primary-hover: oklch(0.488 0.243 264.376);
+  --auth-sky: oklch(0.623 0.214 259.815);
+  --auth-mint: oklch(0.696 0.17 162.48);
   --radius: 1rem;
   --background: oklch(0.984 0.003 247.858);
   --foreground: oklch(0.21 0.006 285.885);
@@ -136,6 +149,9 @@
 }
 
 .dark {
+  --auth-canvas: var(--background);
+  --auth-primary: oklch(0.623 0.214 259.815);
+  --auth-primary-hover: oklch(0.546 0.245 262.881);
   color-scheme: dark;
   --primary-hover: oklch(0.82 0 0);
   --subtle-foreground: oklch(0.64 0 0);
@@ -234,3 +250,12 @@
   .status-dot { animation: status-breathe 3s ease-in-out infinite; }
   @keyframes status-breathe { 0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, currentColor 8%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in oklab, currentColor 12%, transparent); } }
   @media (prefers-reduced-motion: reduce) { .status-dot { animation: none; } .ceramic-app table tbody tr { transition: none; } }
+
+.auth-portal { font-family: var(--font-auth); letter-spacing: 0; }
+.auth-portal :where(input, button, select) { font-family: inherit; }
+.auth-ribbon { position: absolute; width: 550px; height: 220px; border-radius: 50%; transform: rotate(-24deg); border: 42px solid transparent; border-bottom-color: color-mix(in oklab, var(--auth-sky) 15%, transparent); border-right-color: color-mix(in oklab, var(--auth-sky) 9%, transparent); }
+.auth-ribbon-mint { top: 110px; left: -10px; transform: rotate(18deg); border-bottom-color: color-mix(in oklab, var(--auth-mint) 15%, transparent); border-right-color: color-mix(in oklab, var(--auth-mint) 7%, transparent); }
+.auth-float { animation: auth-float 7s ease-in-out infinite; }
+.auth-float-delay { animation-delay: -3s; }
+@keyframes auth-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) { .auth-float { animation: none; } }
