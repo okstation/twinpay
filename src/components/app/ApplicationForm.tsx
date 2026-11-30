@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 import { RegistrationAccess, useApplicationSession } from "./RegistrationAccess";
-import { contactSchema, DOCUMENT_KINDS, validateDocument, type ApplicationDocument } from "@/lib/merchant-application";
+import { contactSchema, DOCUMENT_KINDS, documentCountLimit, validateDocument, type ApplicationDocument } from "@/lib/merchant-application";
 import { submitMerchantDetails } from "@/lib/merchant-application.functions";
 
 export function ApplicationForm() {
@@ -24,7 +24,7 @@ export function ApplicationForm() {
   const [errors, setErrors] = useState<ApplicationErrors>({});
   const { data: session } = useApplicationSession();
   const submitDetails = useServerFn(submitMerchantDetails);
-  const [files, setFiles] = useState<Partial<Record<typeof DOCUMENT_KINDS[number], File>>>({});
+  const [files, setFiles] = useState<Partial<Record<typeof DOCUMENT_KINDS[number], File[]>>>({});
   const [code, setCode] = useState("");
   const [contactError, setContactError] = useState(false);
   const started = useRef(false);
@@ -35,13 +35,14 @@ export function ApplicationForm() {
       const documents: ApplicationDocument[] = [];
       try {
         for (const kind of DOCUMENT_KINDS) {
-          const file = files[kind]; if (!file) continue;
+          for (const file of files[kind] ?? []) {
           const ext = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg";
           const path = `${session.user.id}/${crypto.randomUUID()}/${kind}.${ext}`;
           const { error } = await supabase.storage.from("merchant-kyc").upload(path, file, { contentType: file.type, upsert: false });
           if (error) throw error;
           const parsed = contactSchema.shape.documents.element.parse({ kind, name: file.name, size: file.size, mime: file.type, path, uploaded_at: new Date().toISOString() });
           documents.push(parsed);
+          }
         }
         const result = await submitDetails({ data: { ...payload, p_business_type: payload.p_business_type as "POS" | "ONLINE" | "HYBRID", p_bank: payload.p_bank ? { ...payload.p_bank, bank_name: payload.p_bank.bank_name ?? "" } : null, details: { ...details, documents } } });
         window.__lovableEvents?.track?.("project.registration_submitted", { result: "success", document_count: documents.length });
@@ -78,6 +79,14 @@ export function ApplicationForm() {
 
   const pill = (active: boolean, bad?: boolean) => cn("rounded-full px-3 py-1.5 text-xs font-medium", active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground", bad && !active && "ring-1 ring-destructive");
   const aria = (id: string, bad?: unknown) => ({ id, name: id, "aria-invalid": !!bad, "aria-describedby": `${id}-msg` });
+  const selectFiles = (kind: typeof DOCUMENT_KINDS[number], selected: File[]) => {
+    if (!session || mut.isPending || !selected.length) return;
+    if (selected.some(file => !validateDocument(file))) { toast.error(t("fileInvalid")); return; }
+    const limit = documentCountLimit(kind);
+    const next = limit === 1 ? selected : [...(files[kind] ?? []), ...selected];
+    if (next.length > limit) { toast.error(t("fileCountExceeded")); return; }
+    setFiles(v => ({ ...v, [kind]: next }));
+  };
 
   return (
     <BentoCard title={t("newApplication")} className="md:col-span-12">
@@ -136,10 +145,12 @@ export function ApplicationForm() {
 
         <section><h3 className="mb-3 text-sm font-medium">{t("applicationDocuments")} <span className="text-xs text-muted-foreground">({t("optional")})</span></h3><div className="grid gap-3">
           {DOCUMENT_KINDS.map(kind => <div key={kind} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border p-3"
-            onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!session || mut.isPending) return; const file = e.dataTransfer.files[0]; if (!file) return; if (!validateDocument(file)) { toast.error(t("fileInvalid")); return; } setFiles(v => ({ ...v, [kind]: file })); }}>
-            <div className="min-w-0 flex-1"><p className="text-sm font-medium">{t(`doc${kind}`)}</p><p className="mt-1 break-all text-xs text-muted-foreground">{files[kind] ? `${files[kind]?.name} · ${((files[kind]?.size ?? 0) / 1024).toFixed(1)} KB` : t("fileFormats")}</p></div>
-            <input id={`file-${kind}`} aria-label={t(`doc${kind}`)} className="sr-only" type="file" accept="application/pdf,image/jpeg,image/png" onChange={e => { const file = e.target.files?.[0]; if (file && validateDocument(file)) setFiles(v => ({ ...v, [kind]: file })); else if (file) toast.error(t("fileInvalid")); e.target.value = ""; }} />
-            <Button type="button" size="sm" variant="outline" onClick={() => document.getElementById(`file-${kind}`)?.click()}>{files[kind] ? <FileText /> : <Upload />}{t("chooseFile")}</Button>
+            onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); selectFiles(kind, Array.from(e.dataTransfer.files)); }}>
+            <div className="min-w-0 flex-1"><p className="text-sm font-medium">{t(`doc${kind}`)} <span className="text-xs font-normal text-muted-foreground">{files[kind]?.length ?? 0} / {documentCountLimit(kind)}</span></p><p className="mt-1 text-xs text-muted-foreground">{t("fileFormats")}</p>
+              {files[kind]?.map((file, index) => <p key={`${index}-${file.name}`} className="mt-1 break-all text-xs text-muted-foreground">{file.name} · {(file.size / 1024).toFixed(1)} KB</p>)}
+            </div>
+            <input id={`file-${kind}`} aria-label={t(`doc${kind}`)} className="sr-only" type="file" multiple={documentCountLimit(kind) > 1} accept="application/pdf,image/jpeg,image/png" onChange={e => { selectFiles(kind, Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+            <Button type="button" size="sm" variant="outline" disabled={documentCountLimit(kind) > 1 && (files[kind]?.length ?? 0) >= documentCountLimit(kind)} onClick={() => document.getElementById(`file-${kind}`)?.click()}>{files[kind]?.length ? <FileText /> : <Upload />}{t("chooseFile")}</Button>
           </div>)}
         </div></section>
         <Button type="submit" disabled={mut.isPending || !session} className="w-full md:w-auto">{mut.isPending && <Loader2 className="animate-spin" />}{t("submit")}</Button>

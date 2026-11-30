@@ -22,6 +22,7 @@ const dict = {
   chooseFile: { "zh-Hans": "选择文件", en: "Choose file" },
   fileFormats: { "zh-Hans": "PDF / JPG / PNG · 最大 5MB", en: "PDF / JPG / PNG \u00b7 up to 5MB" },
   fileInvalid: { "zh-Hans": "请选择不超过 5MB 的 PDF、JPG 或 PNG 文件", en: "Choose a PDF, JPG or PNG file up to 5MB" },
+  fileCountExceeded: { "zh-Hans": "所选文件超过此项目的上传数量上限", en: "Selected files exceed this category's upload limit" },
   notSubmitted: { "zh-Hans": "未提交", en: "Not submitted" },
   pendingVerification: { "zh-Hans": "待核验", en: "Awaiting verification" },
   downloadDocument: { "zh-Hans": "下载文件", en: "Download document" },
