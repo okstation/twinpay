@@ -35,15 +35,15 @@ export function BankPage() {
   const details = bank ? [[t("bankName"), bank.bank_name], [t("accountName"), bank.account_name], [t("accountNo"), bank.account_no], ["SWIFT", bank.swift], [t("payoutMethod"), bank.payout_method]] : [];
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
-      <header className="flex items-center justify-between border-b border-border px-6 py-5">
+    <section className="overflow-hidden rounded-2xl bg-card shadow-soft">
+      <header className="flex items-center justify-between px-6 py-5">
         <div className="flex items-center gap-3"><Landmark className="size-5 text-muted-foreground" /><h2 className="font-semibold text-foreground">{t("bankAccountList")}</h2><span className="text-sm tabular-nums text-muted-foreground">{accounts.length}</span></div>
         <Button onClick={() => setEditor({ mode: "add" })}><Plus />{t("addBankAccount")}</Button>
       </header>
       {bank ? <div className="grid min-h-[380px] grid-cols-[minmax(300px,0.85fr)_minmax(420px,1.15fr)]">
-        <div className="border-r border-border p-5">
+        <div className="p-5">
           <div className="flex flex-col gap-3">
-            {accounts.map((account, index) => <Button key={account.id} variant="ghost" aria-label={`${account.bank_name} ${account.account_no}`} aria-pressed={bank.id === account.id} onClick={() => setSelectedId(account.id)} className={`h-auto w-full justify-start whitespace-normal rounded-lg border p-4 text-left ${bank.id === account.id ? "border-primary bg-primary/5 hover:bg-primary/10" : "border-border bg-card hover:bg-muted"}`}>
+            {accounts.map((account, index) => <Button key={account.id} variant="ghost" aria-label={`${account.bank_name} ${account.account_no}`} aria-pressed={bank.id === account.id} onClick={() => setSelectedId(account.id)} className={`h-auto w-full justify-start whitespace-normal rounded-2xl p-4 text-left ${bank.id === account.id ? "bg-card shadow-soft hover:bg-muted/30" : "bg-muted/30 hover:bg-muted/60"}`}>
               <span className="mr-2 grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><Landmark /></span>
               <span className="flex min-w-0 flex-1 flex-col gap-2">
                 <span className="flex items-center justify-between gap-3"><span className="text-sm font-semibold text-foreground">{account.bank_name}</span>{index === 0 && <span className="shrink-0 text-[11px] font-medium text-success">{t("bankDefault")}</span>}</span>

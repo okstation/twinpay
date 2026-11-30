@@ -31,7 +31,6 @@ use the editor.
 
 ## Project rules
 - Keep sidebar visual groups in SideNav while preserving dashboard-navigation ordering and existing access filtering, so presentation changes cannot alter navigation permissions.
-- Keep sidebar colors in dedicated sidebar tokens independent of content tokens, so navigation styling does not recolor dashboard data surfaces.
 - Merchant/agent views and merchant pages live on `/` as search params (`view`, `page`, filters) so the floating dock stays mounted.
 - Writes go through SECURITY DEFINER RPCs (`simulate_payment`, `create_withdrawal`, `submit_merchant_application`, `approve_merchant`, `update_fee_config`, `settle_t1`, `confirm_payouts`, `update_merchant_phone`, `update_settlement_bank`, `add_outlet`) that compute fees/FX server-side; tables are closed to clients (demo stage, no sign-in yet).
 - Fee/FX/split math mirrored in `src/lib/fx.ts`, `src/lib/split.ts`, `src/lib/gst.ts` with tests in `src/test/`; keep them in sync with the SQL functions.
@@ -54,3 +53,8 @@ use the editor.
 - Email-link access uses the existing Cloud Auth identity and requires verification; login never auto-creates accounts, while registration may create them.
 - Product events fire directly in existing user-action/mutation handlers with closed, non-personal schemas; registration completion means the application was saved, not approved.
 - Bank account management uses manage_settlement_bank_account with atomic add/edit/delete and an ordered accounts list inside settlement_bank; mirror its first account at the root to preserve existing payout readers, and restrict anonymous writes to the fixed unowned demo merchant.
+
+- Use ceramic-app surface/shadow tokens and sidebar aliases to the canvas for seamless presentation.
+- Keep the dock simulation request in payment-simulation with fixed demo inputs; database RPCs remain the only source of fee calculations and ledger writes.
+- Overview trends use actual daily payment totals, not invented balance history.
+- Agent reports normalize FX snapshots to SGD using original base rates and keep pending totals by currency to prevent invalid sums.

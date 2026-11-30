@@ -5,7 +5,7 @@ import type { View } from "./SideNav";
 import { Button } from "@/components/ui/button";
 
 export function Dock({ view, onView, onSimulate, simulating }: { view: View; onView: (v: View) => void; onSimulate: () => void; simulating: boolean }) {
-  const { t } = useI18n();
+   const { t, lang } = useI18n();
   const tab = (v: View, emoji: string, label: string) => (
     <Button variant="ghost"
       onClick={() => onView(v)}
@@ -20,14 +20,14 @@ export function Dock({ view, onView, onSimulate, simulating }: { view: View; onV
   );
   return (
     <div className="fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
-      <div className="flex max-w-full items-center gap-0.5 rounded-full border border-dock-foreground/10 bg-dock/90 p-1.5 shadow-dock backdrop-blur-md">
-        {tab("merchant", "🏪", t("merchantView"))}
-        {tab("agent", "🛡️", t("agentView"))}
+       <div className="flex max-w-full items-center gap-0.5 rounded-full bg-dock/90 p-1.5 text-dock-foreground shadow-dock ring-1 ring-dock-foreground/15 backdrop-blur-xl">
+         {tab("merchant", "🏪", lang === "en" ? "Singapore merchant" : "新加坡商户端")}
+         {tab("agent", "🛡️", lang === "en" ? "Agent console" : "代理商管理后端")}
         <span className="mx-1 h-6 w-px bg-dock-foreground/15" />
         <Button variant="ghost"
           onClick={onSimulate}
           disabled={simulating}
-          className="h-10 shrink-0 whitespace-nowrap flex items-center gap-1 rounded-full bg-gradient-brand px-2 py-2 text-[11px] sm:px-4 sm:text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.03] disabled:opacity-70"
+           className="h-10 shrink-0 whitespace-nowrap flex items-center gap-1 rounded-full bg-dock-foreground/10 px-4 py-2 text-sm font-medium text-dock-foreground transition-colors hover:bg-dock-foreground/20 hover:text-dock-foreground disabled:opacity-70"
         >
           {simulating ? <Loader2 className="size-4 animate-spin" /> : <span aria-hidden="true">⚡</span>}
           <span className="hidden sm:inline">{t("simulate")}</span><span className="sm:hidden">500 SGD</span>

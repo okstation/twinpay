@@ -34,3 +34,14 @@
 - [x] Keep 法人 / 董事护照 (director passport) as an independent onboarding document among 8 categories, with 简体/EN labels.
 - [x] Verify successful application submission/readback end-to-end with a signed-in test email account; 15 files saved and displayed on the owner's information page.
 - [ ] Verify formal email-link delivery and return sign-in when login is re-enabled (deferred during development).
+
+## Private-bank visual reconstruction
+- [x] Unify seamless canvas, ceramic surfaces, capsule controls and borderless tables throughout existing screens; desktop views verified at 1826×1275 and 1440×900.
+- [x] Rebuild the funded merchant overview with SGD/USD selection and six latest real transactions.
+- [x] Verify 500 SGD Alipay+ simulation, balance readback and desktop navigation; net 485 SGD persisted and appeared after refresh.
+- [ ] Apply remaining four-page specifications (waiting for the message truncated after Transactions).
+
+## Agent pages follow-up
+- [x] Complete agent financial overview and per-order snapshot comparison without dropping combined service fees; mixed-currency reporting tests added.
+- [x] Complete merchant UEN/phone/KYC list, existing approval RPC and safe dynamic pricing preview; illustrative 2.2%/2.5% and monthly 300+300 verified without overwriting saved fees. Approval RPC initialization inspected; no existing pending demo merchant was available for activation testing.
+- [x] Verify demo T+1 settlement and payout receipt control loops with database and UI readback; four pending orders cleared, 1,942.50 SGD released, 10 SGD demo withdrawal confirmed and frozen balance returned to zero; 65 tests passed.

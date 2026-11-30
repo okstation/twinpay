@@ -1,82 +1,84 @@
 import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ArrowRight, ShieldCheck, Wallet, Clock3, LockKeyhole } from "lucide-react";
+import { Line, LineChart, ResponsiveContainer } from "recharts";
 import { merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 import { Money } from "./Money";
 import { FxDrawer } from "./FxDrawer";
-import { SplitDrawer } from "./SplitDrawer";
-import { TxTable, type Order } from "./shared";
+import { ChannelBadge, StatusBadge, fmtTime } from "./shared";
 
 const route = getRouteApi("/");
 
 export function MerchantDashboard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const en = lang === "en";
   const navigate = route.useNavigate();
   const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const [currency, setCurrency] = useState("SGD");
   const [fxOpen, setFxOpen] = useState(false);
-  const [selected, setSelected] = useState<Order | null>(null);
-
+  const ledger = data.ledgers.find((l) => l.currency === currency);
   const sgd = data.ledgers.find((l) => l.currency === "SGD");
   const markup = Math.max(0, ...data.fees.map((f) => f.fx_markup_rate));
   const bank = (data.merchant.settlement_bank ?? {}) as { bank_name?: string; account_no?: string };
-  const today = new Date().toDateString();
-  const todays = data.orders.filter((o) => new Date(o.created_at ?? "").toDateString() === today);
-
-  const info = [
-    { k: t("merchantNo"), v: data.merchant.merchant_code },
-    { k: "ACRA UEN", v: data.merchant.uen_number ?? "—" },
-    { k: t("defaultBank"), v: `${(bank.bank_name ?? "").replace(" Singapore", "")} ···${(bank.account_no ?? "").slice(-5)}` },
-  ];
+  const daily = new Map<string, number>();
+  for (const o of data.orders) {
+    if (o.tx_currency !== currency || !o.created_at) continue;
+    const day = o.created_at.slice(0, 10);
+    daily.set(day, (daily.get(day) ?? 0) + o.tx_amount);
+  }
+  const trend = [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-14).map(([day, amount]) => ({ day, amount }));
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-ink p-6 text-ink-foreground shadow-dock">
-        <p className="text-sm text-ink-foreground/70">{t("availableSgd")} · SGD</p>
-        <Money value={sgd?.available_balance ?? 0} currency="SGD" inverse className="mt-3 block" />
-        <button onClick={() => setFxOpen(true)} className="mt-5 inline-flex items-center gap-2 rounded-full bg-ink-foreground px-4 py-2 text-sm font-semibold text-ink transition-transform hover:scale-[1.02]">
-          {t("startFx")} <ArrowUpRight className="size-4" />
-        </button>
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-gradient-brand opacity-30 blur-3xl" />
-      </section>
-      <BentoCard>
-        <span className="inline-flex rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning">{t("pendingShort")}</span>
-        <div className="mt-4"><Money value={sgd?.pending_balance ?? 0} currency="SGD" /></div>
-      </BentoCard>
-      <BentoCard>
-        <span className="inline-flex rounded-full bg-info/10 px-2 py-0.5 text-[11px] font-semibold text-info">{t("frozenShort")}</span>
-        <div className="mt-4"><Money value={sgd?.frozen_balance ?? 0} currency="SGD" /></div>
-      </BentoCard>
-
-      <section className="grid grid-cols-2 gap-4 rounded-2xl border border-border/80 bg-card p-5 shadow-soft md:col-span-3 md:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto]">
-        {info.map((i) => (
-          <div key={i.k} className="min-w-0">
-            <p className="text-[11px] text-muted-foreground">{i.k}</p>
-            <p className="truncate text-sm font-semibold tabular-nums text-foreground">{i.v}</p>
+    <div className="space-y-7">
+      <div className="grid grid-cols-3 gap-5">
+        <BentoCard className="col-span-2 flex min-h-[300px] flex-col p-8">
+          <div className="flex items-center justify-between gap-4">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="size-4" />{en ? "Available balance" : "可提现余额"}</p>
+            <div role="group" aria-label={en ? "Balance currency" : "余额币种"} className="flex items-center gap-1 rounded-full bg-muted/60 p-1">
+              {["SGD", "USD"].map(c => <Button key={c} variant="ghost" size="sm" aria-pressed={currency === c} onClick={() => setCurrency(c)} className={cn("h-7 rounded-full px-3 text-xs", currency === c ? "bg-card text-foreground shadow-soft hover:bg-card" : "text-muted-foreground")}>{c}</Button>)}
+            </div>
           </div>
-        ))}
-        <div className="border-border md:border-l md:pl-6">
-          <p className="text-[11px] text-muted-foreground">{t("todayCount")}</p>
-          <p className="text-sm font-semibold tabular-nums text-foreground">{todays.length}</p>
-        </div>
-        <div>
-          <p className="text-[11px] text-muted-foreground">{t("todayAmount")}</p>
-          <Money value={todays.reduce((s, o) => s + o.tx_amount, 0)} currency="SGD" size="sm" />
-        </div>
-        <p className="col-span-2 flex items-center gap-1.5 text-[11px] text-muted-foreground md:col-span-5">
-          <ShieldCheck className="size-3.5" />{t("custodyNote")} {data.merchant.upstream_sub_mid}
-        </p>
+          <div className="my-7 grid grid-cols-[minmax(0,1fr)_180px] items-center gap-6">
+            <div><Money value={ledger?.available_balance ?? 0} currency={currency} />{!ledger && <p className="mt-2 text-xs text-muted-foreground">{en ? "No balance in this currency" : "暂无该币种余额"}</p>}</div>
+            <figure className="min-w-0" aria-label={en ? "Recent daily payment amounts" : "近期每日收款金额走势"}>
+              <div className="h-16 w-full">
+                {trend.length > 1 ? <ResponsiveContainer width="100%" height="100%"><LineChart data={trend}><Line type="monotone" dataKey="amount" stroke="var(--success)" strokeWidth={2} dot={false} isAnimationActive={false} /></LineChart></ResponsiveContainer> : <div className="flex h-full items-center justify-center text-xs text-muted-foreground">{en ? "Not enough history" : "暂无足够走势数据"}</div>}
+              </div>
+              <figcaption className="mt-1 text-right text-[10px] text-subtle-foreground">{en ? "Recent payment trend" : "近期收款走势"}</figcaption>
+            </figure>
+          </div>
+          <div className="mt-auto flex items-center justify-between gap-4">
+            <Button disabled={currency !== "SGD"} title={currency !== "SGD" ? (en ? "Payouts currently debit SGD balances" : "当前提现支持从 SGD 余额发起") : undefined} onClick={() => setFxOpen(true)} className="h-10 shrink-0 rounded-full px-6">{en ? "Exchange & withdraw" : "发起汇兑提现"}<ArrowUpRight /></Button>
+            <p className="flex max-w-[290px] items-start gap-1.5 text-[11px] leading-5 text-muted-foreground"><ShieldCheck className="mt-1 size-3.5 shrink-0" /><span>{en ? "Funds held by licensed upstream institution" : "资金由持牌上游机构托管于专属子账户"}<span className="block font-medium tabular-nums text-foreground">{data.merchant.upstream_sub_mid ?? "—"}</span></span></p>
+          </div>
+        </BentoCard>
+        <BentoCard className="flex flex-col justify-between gap-8 p-8">
+          <div><p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground"><Clock3 className="size-3.5" />{en ? "T+0 · Pending settlement" : "T+0 在途待清算"}</p><Money value={ledger?.pending_balance ?? 0} currency={currency} size="md" /><p className="mt-2 text-[11px] text-subtle-foreground">{en ? "Awaiting upstream clearing" : "等待上游机构清算"}</p></div>
+          <div><p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" />{en ? "Frozen for withdrawal" : "提现冻结中"}</p><Money value={ledger?.frozen_balance ?? 0} currency={currency} size="md" /></div>
+        </BentoCard>
+      </div>
+
+      <section aria-label={en ? "Merchant summary" : "商户速览"} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{data.merchant.merchant_name}</span>
+        <span>ACRA UEN: <span className="tabular-nums">{data.merchant.uen_number ?? "—"}</span></span>
+        <span>{en ? "Default clearing bank" : "默认清算行"}: <span className="tabular-nums">{bank.bank_name ?? "—"} {bank.account_no ?? ""}</span></span>
       </section>
 
-      <BentoCard title={t("todayLatest")} className="md:col-span-3"
-        action={<button onClick={() => navigate({ search: { page: "transactions" } })} className="text-xs font-medium text-accent-foreground">{t("viewAll")} →</button>}>
-        <TxTable rows={data.orders.slice(0, 8)} onSelect={setSelected} />
+      <BentoCard className="p-8" title={en ? "Latest transactions" : "最新交易"} action={<Button variant="ghost" size="sm" className="rounded-full text-muted-foreground" onClick={() => navigate({ search: { page: "transactions" } })}>{t("viewAll")}<ArrowRight className="size-3.5" /></Button>}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[700px] text-sm tabular-nums">
+            <thead><tr className="text-left text-xs uppercase text-subtle-foreground"><th className="pb-4 font-medium">{t("orderNo")}</th><th className="pb-4 font-medium">{t("channel")}</th><th className="pb-4 text-right font-medium">{t("amount")}</th><th className="pb-4 text-right font-medium">{t("netToMerchant")}</th><th className="pb-4 pl-8 font-medium">{t("status")}</th></tr></thead>
+            <tbody>{data.orders.slice(0, 6).map(o => <tr key={o.id} className="hover:bg-muted/40"><td className="py-4"><span className="block font-medium text-foreground">{o.order_no}</span><span className="mt-1 block text-[11px] text-subtle-foreground">{fmtTime(o.created_at)}</span></td><td className="py-4"><ChannelBadge channel={o.channel_code} /></td><td className="py-4 text-right text-foreground">{o.tx_amount.toFixed(2)} <span className="text-xs text-subtle-foreground">{o.tx_currency}</span></td><td className="py-4 text-right font-medium text-foreground">{o.merchant_net_amt.toFixed(2)} <span className="text-xs font-normal text-subtle-foreground">{o.tx_currency}</span></td><td className="py-4 pl-8"><StatusBadge status={o.settlement_status} /></td></tr>)}</tbody>
+          </table>
+          {!data.orders.length && <p className="py-10 text-center text-sm text-muted-foreground">{t("noRows")}</p>}
+        </div>
       </BentoCard>
-
       <FxDrawer open={fxOpen} onOpenChange={setFxOpen} available={sgd?.available_balance ?? 0} markup={markup} bank={bank} />
-      <SplitDrawer order={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

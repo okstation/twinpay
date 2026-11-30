@@ -22,9 +22,9 @@ export function PayoutsPage() {
         <FxForm available={sgd?.available_balance ?? 0} markup={markup} bank={bank} />
       </BentoCard>
       <div className="flex flex-col gap-4 md:col-span-5">
-        <section className="rounded-2xl bg-gradient-ink p-6 text-ink-foreground shadow-dock">
-          <p className="text-sm text-ink-foreground/70">{t("availableSgd")}</p>
-          <Money value={sgd?.available_balance ?? 0} currency="SGD" inverse className="mt-2 block" />
+        <section className="rounded-2xl bg-card p-6 shadow-soft">
+          <p className="text-sm text-muted-foreground">{t("availableSgd")}</p>
+          <Money value={sgd?.available_balance ?? 0} currency="SGD" className="mt-2 block" />
         </section>
         <BentoCard><p className="mb-2 text-xs text-muted-foreground">{t("frozenShort")}</p><Money value={sgd?.frozen_balance ?? 0} currency="SGD" size="md" /></BentoCard>
         <BentoCard><p className="mb-2 text-xs text-muted-foreground">{t("toAccount")}</p><p className="text-sm font-semibold tabular-nums text-foreground">{bank.bank_name} · {bank.account_no}</p></BentoCard>

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function BentoCard({ title, action, className, children }: { title?: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cn("rounded-2xl border border-border/80 bg-card p-6 shadow-soft", className)}>
+    <section className={cn("rounded-2xl bg-card p-6 shadow-soft", className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-2">
           {title && <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>}

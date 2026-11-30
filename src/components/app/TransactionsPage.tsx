@@ -32,7 +32,7 @@ function Resizer({ i, onResize }: { i: number; onResize: (i: number, w: number) 
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); document.body.style.cursor = "col-resize";
   };
   return <span role="separator" aria-orientation="vertical" aria-label="resize" onPointerDown={start}
-    className="absolute inset-y-2 right-0 w-2 cursor-col-resize touch-none border-r-2 border-border/70 hover:border-primary" />;
+    className="absolute inset-y-2 right-0 w-2 cursor-col-resize touch-none hover:bg-muted" />;
 }
 const inputCls = "h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-hidden focus:ring-2 focus:ring-ring/30";
 
@@ -115,9 +115,9 @@ export function TransactionsPage() {
           {text("mno", "txMerchantNo")}
           {text("uno", "txUpstreamNo")}
           <div className="flex flex-wrap items-end gap-2 sm:col-span-2 xl:col-span-5">
-            <button type="submit" className="h-9 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground">{t("txQuery")}</button>
-            <button type="button" onClick={clear} className="h-9 rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground">{t("txClear")}</button>
-            <button type="button" onClick={exportCsv} className="inline-flex h-9 items-center gap-2 rounded-lg bg-success px-5 text-sm font-semibold text-primary-foreground"><Download className="size-4" />{t("txExport")}</button>
+            <Button type="submit">{t("txQuery")}</Button>
+            <Button type="button" variant="ghost" className="rounded-full px-5" onClick={clear}>{t("txClear")}</Button>
+            <Button type="button" onClick={exportCsv}><Download className="size-4" />{t("txExport")}</Button>
           </div>
         </form>
       </BentoCard>
@@ -139,7 +139,7 @@ export function TransactionsPage() {
           <table className="table-fixed text-sm tabular-nums" style={{ width: widths.reduce((a, b) => a + b, 0) }}>
             <colgroup>{widths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
             <thead>
-              <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground [&>th]:relative [&>th]:truncate [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:last-child]:sticky [&>th:last-child]:right-0 [&>th:last-child]:bg-card">
+              <tr className="text-left text-xs text-subtle-foreground [&>th]:relative [&>th]:truncate [&>th]:px-3 [&>th]:py-4 [&>th]:font-medium [&>th:last-child]:sticky [&>th:last-child]:right-0 [&>th:last-child]:bg-card">
                 <th>{t("txSeq")}<Resizer i={0} onResize={resize} /></th><th>{t("txPlatformNo")}<Resizer i={1} onResize={resize} /></th><th>{t("txOrderStatus")}<Resizer i={2} onResize={resize} /></th><th className="text-right">{t("txOrderAmt")}<Resizer i={3} onResize={resize} /></th><th className="text-right">{t("txRefundAmt")}<Resizer i={4} onResize={resize} /></th><th>{t("txMerchantName")}<Resizer i={5} onResize={resize} /></th><th>{t("txMerchantCode")}<Resizer i={6} onResize={resize} /></th><th>{t("channel")}<Resizer i={7} onResize={resize} /></th><th>{t("txMerchantNo")}<Resizer i={8} onResize={resize} /></th><th>{t("txUpstreamNo")}<Resizer i={9} onResize={resize} /></th><th>{t("txTime")}<Resizer i={10} onResize={resize} /></th><th>{t("txRemark")}<Resizer i={11} onResize={resize} /></th>
                 <th className="sticky right-0 bg-card text-center">{t("txActions")}</th>
               </tr>
@@ -147,7 +147,7 @@ export function TransactionsPage() {
             <tbody>
               {rows.map((o, i) => (
                 <Fragment key={o.id}>
-                <tr className="border-b border-border/60 hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-3">
+                <tr className="hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-4">
                   <td className="text-muted-foreground">{i + 1}</td>
                   <td className="font-medium text-foreground">{o.order_no}</td>
                   <td><span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium", STATUS_CLS[o.status])}>{t(`st${o.status}` as TKey)}</span></td>

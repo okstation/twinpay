@@ -81,11 +81,12 @@ export function AgentMerchants() {
               <div className="grid grid-cols-1 items-center gap-3 py-4 md:grid-cols-[minmax(0,1fr)_auto_auto]">
                 <Button variant="ghost" className="h-auto min-w-0 justify-start gap-3 whitespace-normal px-0 py-2 text-left" onClick={() => setExpanded(expanded === m.id ? null : m.id)} aria-expanded={expanded === m.id} aria-controls={`merchant-info-${m.id}`}>
                   <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", expanded === m.id && "rotate-180")} />
-                  <span className="min-w-0"><span className="block break-words font-medium text-foreground">{m.merchant_name}</span><span className="mt-1 block break-words text-xs font-normal tabular-nums text-muted-foreground">{m.merchant_code} · UEN {m.uen_number ?? "—"} · {m.business_type}</span></span>
+                    <span className="min-w-0"><span className="block break-words font-medium text-foreground">{m.merchant_name}</span><span className="mt-1 block break-words text-xs font-normal tabular-nums text-muted-foreground">{m.merchant_code} · UEN {m.uen_number ?? "—"} · {m.contact_phone} · {m.business_type}</span></span>
                 </Button>
                 <span className={cn("w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold", kycStyle(m.kyc_status))}>{m.kyc_status}</span>
                 <div className="flex gap-2">
-                  {m.kyc_status === "PENDING" || m.kyc_status === "UPSTREAM_REVIEW" ? <Button size="sm" onClick={() => approve.mutate(m.id)} disabled={approve.isPending || !allowed} title={!allowed ? t("reviewRequired") : undefined}>{approve.isPending && approve.variables === m.id ? <Loader2 className="animate-spin" /> : <Zap />}{t("approve")}</Button> : <Button size="sm" variant="outline" onClick={() => setEditing({ id: m.id, name: m.merchant_name, code: m.merchant_code, isPrivate })}><SlidersHorizontal />{t("configureFees")}</Button>}
+                  {(m.kyc_status === "PENDING" || m.kyc_status === "UPSTREAM_REVIEW") && <Button size="sm" onClick={() => approve.mutate(m.id)} disabled={approve.isPending || !allowed} title={!allowed ? t("reviewRequired") : undefined}>{approve.isPending && approve.variables === m.id ? <Loader2 className="animate-spin" /> : <Zap />}{t("approve")}</Button>}
+                  <Button size="sm" variant="outline" onClick={() => setEditing({ id: m.id, name: m.merchant_name, code: m.merchant_code, isPrivate })}><SlidersHorizontal />{t("configureFees")}</Button>
                 </div>
               </div>
               {expanded === m.id && <MerchantInformation merchantId={m.id} {...(application ? { application } : {})} />}
@@ -243,21 +244,21 @@ function FeeDrawer({ merchant, fees, canEdit, onClose }: { merchant: EditingMerc
               <div className="flex justify-between gap-3"><dt className="font-medium text-foreground">{t("agentEarn")}</dt><dd className="font-semibold text-success">+{preview.agentProfit.toFixed(2)} SGD</dd></div>
             </dl> : <p role="alert" className="text-xs text-destructive">{t("invalidFees")}</p>}
           </div>
-          <div className="rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
-            <p className="text-xs text-ink-foreground/60">{t("profitCalc")} · {channel}</p>
+          <div className="rounded-2xl bg-muted/50 p-5 text-foreground">
+            <p className="text-xs text-muted-foreground">{t("profitCalc")} · {channel}</p>
             <p className="mt-2 text-sm leading-relaxed">
               {t("spreadIs")} <b className="tabular-nums">{show(p.spreadPct, (n) => `${n.toFixed(2)}%`)}</b>
             </p>
-            <label className="mt-3 block text-xs text-ink-foreground/60" htmlFor="vol">{t("monthlyVol")} (SGD)</label>
+            <label className="mt-3 block text-xs text-muted-foreground" htmlFor="vol">{t("monthlyVol")} (SGD)</label>
             <DecimalInput id="vol" value={volume} onChange={setVolume}
-              className="mt-1 w-full rounded-lg bg-ink-foreground/10 px-3 py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
-            <label className="mt-3 block text-xs text-ink-foreground/60" htmlFor="monthly-count">{t("monthlyCount")}</label>
+              className="mt-1 w-full rounded-lg bg-card px-3 py-1.5 text-sm font-semibold tabular-nums outline-hidden focus:ring-1 focus:ring-ring" />
+            <label className="mt-3 block text-xs text-muted-foreground" htmlFor="monthly-count">{t("monthlyCount")}</label>
             <DecimalInput id="monthly-count" value={count} integerOnly onChange={(v) => setCount(Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0)}
-              className="mt-1 w-full rounded-lg bg-ink-foreground/10 px-3 py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
-            <p className="mt-4 text-xs text-ink-foreground/60">{t("brings")}</p>
+              className="mt-1 w-full rounded-lg bg-card px-3 py-1.5 text-sm font-semibold tabular-nums outline-hidden focus:ring-1 focus:ring-ring" />
+            <p className="mt-4 text-xs text-muted-foreground">{t("brings")}</p>
             <div className="mt-1 grid grid-cols-2 gap-3 tabular-nums">
-              <div className="min-w-0"><p className="break-all text-2xl font-bold">{show(p.feeProfit, (n) => n.toLocaleString("en-US"))}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("feeIncome")}</p></div>
-              <div className="min-w-0"><p className="break-all text-2xl font-bold">{show(p.fxProfit, (n) => n.toLocaleString("en-US"))}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("fxIncome")}</p></div>
+              <div className="min-w-0"><p className="break-all text-2xl font-semibold">{show(p.feeProfit, (n) => n.toLocaleString("en-US"))}</p><p className="text-[11px] text-muted-foreground">SGD {t("feeIncome")}</p></div>
+              <div className="min-w-0"><p className="break-all text-2xl font-semibold">{show(p.fxProfit, (n) => n.toLocaleString("en-US"))}</p><p className="text-[11px] text-muted-foreground">SGD {t("fxIncome")}</p></div>
             </div>
           </div>
           {!valid && <p role="alert" className="text-xs text-destructive">{t("invalidFees")}</p>}

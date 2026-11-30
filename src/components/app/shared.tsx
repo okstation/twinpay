@@ -9,8 +9,8 @@ export function StatusBadge({ status }: { status: string }) {
   const { t } = useI18n();
   const pending = status === "PENDING";
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium", pending ? "bg-warning/10 text-warning" : "bg-success/10 text-success")}>
-      <span className={cn("size-1.5 rounded-full", pending ? "bg-warning" : "bg-success")} />
+    <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border/60 bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+      <span className={cn("status-dot size-1.5 rounded-full", pending ? "bg-warning text-warning" : "bg-success text-success")} />
       {t(pending ? "inTransit" : "settled")}
     </span>
   );
@@ -66,7 +66,7 @@ export function TxTable({ rows, onSelect }: { rows: Order[]; onSelect: (o: Order
     <div className="overflow-x-auto">
       <table className="w-full min-w-[980px] text-sm tabular-nums">
         <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
+          <tr className="text-left text-xs uppercase text-subtle-foreground">
             <th className="py-2 font-medium">{t("time")} / {t("orderNo")}</th>
             <th className="py-2 font-medium">{t("outletTerminal")}</th>
             <th className="py-2 font-medium">{t("channel")}</th>
@@ -79,7 +79,7 @@ export function TxTable({ rows, onSelect }: { rows: Order[]; onSelect: (o: Order
         </thead>
         <tbody>
           {rows.map((o) => (
-            <tr key={o.id} onClick={() => onSelect(o)} className="cursor-pointer border-b border-border/60 hover:bg-muted/50">
+            <tr key={o.id} onClick={() => onSelect(o)} className="cursor-pointer hover:bg-muted/50">
               <td className="py-3"><span className="block text-xs text-muted-foreground">{fmtTime(o.created_at)}</span><span className="font-medium text-foreground">{o.order_no}</span></td>
               <td className="py-3"><span className="block text-foreground">{o.outlet_name}</span><span className="text-xs text-muted-foreground">{o.terminal_id}</span></td>
               <td className="py-3"><ChannelBadge channel={o.channel_code} /></td>

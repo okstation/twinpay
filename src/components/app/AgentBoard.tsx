@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { agentOverviewQuery } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { BentoCard } from "./Card";
@@ -41,8 +42,6 @@ export function AgentBoard() {
     const xs = orders.filter((o) => byDay(o) === k);
     return { k, label: k.slice(5), gmv: sum(xs, (o) => o.tx_amount), earn: sum(xs, (o) => o.agent_profit_amt) };
   });
-  const maxGmv = Math.max(1, ...days.map((d) => d.gmv));
-  const maxEarn = Math.max(1, ...days.map((d) => d.earn));
 
   const channels = [...new Set(orders.map((o) => o.channel_code))].map((ch) => {
     const xs = orders.filter((o) => o.channel_code === ch);
@@ -67,12 +66,12 @@ export function AgentBoard() {
       {kpis.map((s) => <BentoCard key={s.k} title={s.k}><Money value={s.v} currency="SGD" size="md" /></BentoCard>)}
       <BentoCard title={c.orders}><p className="text-xl font-bold tabular-nums text-foreground">{orders.length.toLocaleString("en-US")} <span className="text-sm font-medium text-muted-foreground">{c.count}</span></p></BentoCard>
 
-      <section className="rounded-2xl bg-gradient-ink p-6 text-ink-foreground shadow-dock md:col-span-2">
-        <p className="text-sm text-ink-foreground/70">{c.profit}</p>
-        <div className="mt-2"><Money value={feeProfit + fxProfit} currency="SGD" size="lg" inverse /></div>
+      <section className="rounded-2xl bg-card p-6 shadow-soft md:col-span-2">
+        <p className="text-sm text-muted-foreground">{c.profit}</p>
+        <div className="mt-2"><Money value={feeProfit + fxProfit} currency="SGD" size="lg" /></div>
         <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-          <div><p className="text-ink-foreground/60">{c.feeProfit}</p><Money value={feeProfit} currency="SGD" size="sm" inverse /></div>
-          <div><p className="text-ink-foreground/60">{c.fxProfit}</p><Money value={fxProfit} currency="SGD" size="sm" inverse /></div>
+          <div><p className="text-muted-foreground">{c.feeProfit}</p><Money value={feeProfit} currency="SGD" size="sm" /></div>
+          <div><p className="text-muted-foreground">{c.fxProfit}</p><Money value={fxProfit} currency="SGD" size="sm" /></div>
         </div>
       </section>
       <BentoCard title={c.merchants} className="md:col-span-2">
@@ -84,16 +83,17 @@ export function AgentBoard() {
       </BentoCard>
 
       <BentoCard title={c.trend} className="md:col-span-4" action={<div className="flex gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />{c.gmv}</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" />{c.earn}</span></div>}>
-        <div className="flex h-48 items-end gap-1.5" role="img" aria-label={c.trend}>
-          {days.map((d) => (
-            <div key={d.k} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${d.k} · ${c.gmv} ${d.gmv.toFixed(2)} · ${c.earn} ${d.earn.toFixed(2)}`}>
-              <div className="flex h-40 w-full items-end justify-center gap-0.5">
-                <div className="w-1/2 rounded-t bg-primary/80" style={{ height: `${(d.gmv / maxGmv) * 100}%` }} />
-                <div className="w-1/3 rounded-t bg-success" style={{ height: `${(d.earn / maxEarn) * 100}%` }} />
-              </div>
-              <span className="text-[10px] tabular-nums text-muted-foreground">{d.label}</span>
-            </div>
-          ))}
+        <div className="h-56 w-full" role="img" aria-label={c.trend}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={days} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} minTickGap={32} />
+              <YAxis yAxisId="volume" axisLine={false} tickLine={false} width={52} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} />
+              <YAxis yAxisId="profit" orientation="right" axisLine={false} tickLine={false} width={42} tick={{ fill: "var(--success)", fontSize: 10 }} />
+              <Tooltip />
+              <Line yAxisId="volume" name={`${c.gmv} (SGD)`} type="monotone" dataKey="gmv" stroke="var(--primary)" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line yAxisId="profit" name={`${c.earn} (SGD)`} type="monotone" dataKey="earn" stroke="var(--success)" strokeWidth={2} dot={false} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
       </BentoCard>
 

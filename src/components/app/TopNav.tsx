@@ -44,8 +44,8 @@ export function TopNav({ merchantName, uen, view = "merchant" }: { merchantName:
     await navigate({ to: "/login", replace: true });
   };
   return (
-    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+    <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-8">
         <Logo />
         <div className="flex items-center gap-3">
           <div role="group" aria-label="Language" className="flex rounded-full border border-border bg-card p-0.5 shadow-soft">

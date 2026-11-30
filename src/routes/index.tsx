@@ -26,6 +26,7 @@ import { AgentSettlement } from "@/components/app/AgentSettlement";
 import { BankPage } from "@/components/app/ProfilePage";
 import { WelcomePage } from "@/components/app/WelcomePage";
 import { dashboardPage } from "@/lib/dashboard-navigation";
+import { SIMULATED_PAYMENT } from "@/lib/payment-simulation";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { demo?: boolean; view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string; from?: string; to?: string; mno?: string; uno?: string } =>
@@ -60,6 +61,7 @@ export const Route = createFileRoute("/")({
 
 function Dashboard() {
   const { t, lang } = useI18n();
+  const [merchantData] = Route.useLoaderData();
   const account = useAccountAccess();
   const c = accountCopy[lang];
   const search = Route.useSearch();
@@ -73,7 +75,7 @@ function Dashboard() {
 
   const sim = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("simulate_payment", { p_merchant_code: CURRENT_MERCHANT_CODE });
+      const { data, error } = await supabase.rpc("simulate_payment", SIMULATED_PAYMENT);
       if (error) throw error;
       return data;
     },
@@ -91,11 +93,11 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>
-      <TopNav view={view} merchantName="Merlion Specialty Coffee Pte. Ltd." uen="202318920W" />
-      <div className="mx-auto flex max-w-[1400px]">
+      <TopNav view={view} merchantName={merchantData.merchant.merchant_name} uen={merchantData.merchant.uen_number ?? "—"} />
+      <div className="mx-auto flex max-w-[1600px]">
         <SideNav view={view} page={page as MerchantPage} />
-        <main className="min-w-0 flex-1 px-6 pb-32 pt-6">
-          <h1 className="mb-5 text-2xl font-semibold tracking-tight text-foreground">
+        <main className="mx-auto min-w-0 max-w-[1280px] flex-1 px-8 pb-32 pt-8">
+          <h1 className="mb-7 text-2xl font-semibold text-foreground">
             {page === "admins" ? c.admins : page === "bank" ? t("navBank") : page === "profile" ? c.information : view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
           </h1>
           {!allowed ? <AccountAccessNotice {...(account.isError ? { retry: () => void account.refetch() } : {})} /> : page === "admins" ? <AccountSettings platform /> : view === "agent" ? (page === "board" ? <AgentBoard /> : page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "bank" ? <BankPage /> : page === "profile" ? <AccountInformation /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <><p className="mb-4 border-l-2 border-warning pl-3 text-sm text-muted-foreground">{c.demoApi}</p><ApiKeysPage /></> : <MerchantDashboard />}
