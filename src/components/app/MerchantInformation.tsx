@@ -34,14 +34,14 @@ export function MerchantInformation({ merchantId, application }: { merchantId: s
     } catch { toast.error(t("loadFailed")); } finally { setOpening(null); }
   };
   const item = (label: string, value: unknown) => <div key={label} className="space-y-1"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="break-words text-sm text-foreground">{typeof value === "string" && value ? value : "—"}</dd></div>;
-  return <div id={`merchant-info-${merchantId}`} className="grid gap-6 border-t border-border bg-muted/30 px-3 py-5 lg:grid-cols-3">
-    <section className="min-w-0"><h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><Building2 className="size-4 text-muted-foreground" />{t("companyProfile")}</h3><dl className="grid gap-3">
+  return <div id={`merchant-info-${merchantId}`} className="grid gap-4 lg:grid-cols-3">
+    <section className="min-w-0 rounded-2xl bg-card p-6 shadow-soft"><h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><Building2 className="size-4 text-muted-foreground" />{t("companyProfile")}</h3><dl className="grid gap-3">
       {item(t("companyName"), merchant.merchant_name)}{item(t("uen"), merchant.uen_number)}{item(t("bizMode"), t(`mode${merchant.business_type === "POS" ? "POS" : merchant.business_type === "ONLINE" ? "ONLINE" : "HYBRID"}`))}{item(t("subMid"), merchant.upstream_sub_mid)}{item(t("registeredAddress"), application?.registered_address)}{item(t("bankName"), bank["bank_name"])}{item(t("accountName"), bank["account_name"])}{item(t("accountNo"), bank["account_no"])}
     </dl></section>
-    <section className="min-w-0"><h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><Contact className="size-4 text-muted-foreground" />{t("contactDetails")}</h3><dl className="grid gap-3">
+    <section className="min-w-0 rounded-2xl bg-card p-6 shadow-soft"><h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><Contact className="size-4 text-muted-foreground" />{t("contactDetails")}</h3><dl className="grid gap-3">
       {item(t("contactName"), application?.contact_name)}{item(t("phone"), merchant.contact_phone)}{item(t("contactEmail"), application?.contact_email)}{item(t("businessWebsite"), application?.business_website ?? ("website_or_pos_sn" in merchant ? merchant.website_or_pos_sn : null))}{item(t("submittedAt"), merchant.created_at ? new Date(merchant.created_at).toLocaleString("en-SG", { hour12: false }) : null)}
     </dl></section>
-    <section className="min-w-0"><h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><FileText className="size-4 text-muted-foreground" />{t("applicationDocuments")}</h3>
+    <section className="min-w-0 rounded-2xl bg-card p-6 shadow-soft"><h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><FileText className="size-4 text-muted-foreground" />{t("applicationDocuments")}</h3>
       {documents.length === 0 ? <p className="text-sm text-muted-foreground">{t("noApplicationDocuments")}</p> : <ul className="divide-y divide-border">{documents.map(d => <li key={d.path} className="py-3 first:pt-0">
         <p className="text-xs font-medium">{t(`doc${d.kind}`)}</p><p className="mt-1 break-all text-sm">{d.name}</p><p className="mt-1 text-[11px] text-muted-foreground">{(d.size / 1024).toFixed(1)} KB · {new Date(d.uploaded_at).toLocaleString("en-SG", { hour12: false })}</p>
         <div className="mt-2 flex items-center justify-between gap-2"><span className="text-xs text-warning">{t("pendingVerification")}</span><div className="flex gap-1">
