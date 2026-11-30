@@ -127,7 +127,7 @@ const dict = {
   newConfig: { "zh-Hans": "新建", en: "Created" },
   allMerchants: { "zh-Hans": "全部商户", en: "All merchants" },
   configureFees: { "zh-Hans": "配置费率", en: "Configure rates" },
-  fxMarkup: { "zh-Hans": "跨币种汇兑点差", en: "FX markup" },
+  fxMarkup: { "zh-Hans": "跨币种汇差", en: "FX markup" },
   save: { "zh-Hans": "保存配置", en: "Save" },
   saved: { "zh-Hans": "费率配置已保存", en: "Rates saved" },
   saveFailed: { "zh-Hans": "保存失败：商户费率不能低于上游底价", en: "Save failed: merchant rate must be ≥ upstream cost" },
