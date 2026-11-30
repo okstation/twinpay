@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type Context, type ReactNode } from "react";
 
 export type Lang = "zh-Hans" | "en";
 
@@ -184,7 +184,10 @@ const dict = {
 
 export type TKey = keyof typeof dict;
 
-const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string } | null>(null);
+type I18nValue = { lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string };
+// Keep one context instance across hot reloads, so editing this file doesn't detach the provider from its consumers.
+const g = globalThis as { __i18nCtx?: Context<I18nValue | null> };
+const Ctx = (g.__i18nCtx ??= createContext<I18nValue | null>(null));
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>("zh-Hans");
