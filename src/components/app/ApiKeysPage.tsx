@@ -58,7 +58,7 @@ function CopyBtn({ value, label }: { value: string; label: string }) {
 
 function CodeField({ value, masked }: { value: string; masked?: boolean }) {
   const shown = masked ? `${value.slice(0, 11)}${"•".repeat(18)}${value.slice(-4)}` : value;
-  return <div className="min-w-0 flex-1 truncate rounded-lg border border-border bg-slate-50 px-3 py-2 font-mono text-[13px] text-slate-700">{shown}</div>;
+  return <div className="min-w-0 flex-1 truncate rounded-lg border border-border bg-muted px-3 py-2 font-mono text-[13px] text-secondary-foreground">{shown}</div>;
 }
 
 export function ApiKeysPage() {
@@ -105,7 +105,7 @@ export function ApiKeysPage() {
           <div role="group" className="flex rounded-full border border-border bg-card p-1 text-xs font-medium">
             {(["live", "sandbox"] as const).map((e) => (
               <button key={e} aria-pressed={env === e} onClick={() => { setEnv(e); setReveal(false); }}
-                className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors", env === e ? "bg-slate-900 text-white" : "text-muted-foreground hover:text-foreground")}>
+                className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors", env === e ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
                 <span className={cn("size-1.5 rounded-full", e === "live" ? "bg-emerald-400" : "bg-amber-400")} />{c[e]}
               </button>
             ))}
@@ -155,8 +155,8 @@ export function ApiKeysPage() {
         <p className="mb-3 text-xs text-muted-foreground">{c.ipHint}</p>
         <div className="flex flex-wrap items-center gap-2">
           {ips.map((ip) => (
-            <span key={ip} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-slate-50 py-1 pl-3 pr-1.5 font-mono text-xs">
-              {ip}<button aria-label={`remove ${ip}`} onClick={() => setIpToRemove(ip)} className="rounded-full p-0.5 text-muted-foreground hover:bg-slate-200 hover:text-foreground"><X className="size-3" /></button>
+            <span key={ip} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted py-1 pl-3 pr-1.5 font-mono text-xs">
+              {ip}<button aria-label={`remove ${ip}`} onClick={() => setIpToRemove(ip)} className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="size-3" /></button>
             </span>
           ))}
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addIp(); }}>
@@ -235,7 +235,7 @@ export function ApiKeysPage() {
       <Dialog open={!!logOpen} onOpenChange={(o) => !o && setLogOpen(null)}>
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>{c.payload}</DialogTitle></DialogHeader>
-          {logOpen && <pre className="max-h-96 overflow-auto rounded-xl bg-slate-900 p-4 font-mono text-xs leading-relaxed text-slate-100">{JSON.stringify({
+          {logOpen && <pre className="max-h-96 overflow-auto rounded-xl bg-ink p-4 font-mono text-xs leading-relaxed text-ink-foreground">{JSON.stringify({
             request: { event: logOpen.event, created: `2026-11-30T${logOpen.time}+08:00`, data: { platform_order_no: logOpen.order, merchant_code: "SG88001", amount: "500.00", currency: "SGD" }, signature: "t=1796054642,v1=9f3c…a71e" },
             response: { status: logOpen.code, duration_ms: logOpen.ms, body: logOpen.code === 200 ? "success" : "Internal Server Error" },
           }, null, 2)}</pre>}

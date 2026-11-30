@@ -117,7 +117,7 @@ export function TransactionsPage() {
           <div className="flex flex-wrap items-end gap-2 sm:col-span-2 xl:col-span-5">
             <button type="submit" className="h-9 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground">{t("txQuery")}</button>
             <button type="button" onClick={clear} className="h-9 rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground">{t("txClear")}</button>
-            <button type="button" onClick={exportCsv} className="inline-flex h-9 items-center gap-2 rounded-lg bg-success px-5 text-sm font-semibold text-white"><Download className="size-4" />{t("txExport")}</button>
+            <button type="button" onClick={exportCsv} className="inline-flex h-9 items-center gap-2 rounded-lg bg-success px-5 text-sm font-semibold text-primary-foreground"><Download className="size-4" />{t("txExport")}</button>
           </div>
         </form>
       </BentoCard>
