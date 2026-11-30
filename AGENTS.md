@@ -39,3 +39,4 @@ use the editor.
 - Refunds live in `refund_orders`; merchants request them via `create_refund` RPC (status PROCESSING). Fee returned pro-rata, net deducted = refund − fee; failed refunds deduct nothing. Order status (paid/refunding/partial/refunded) is derived client-side in `src/lib/orders.ts`.
 - Fee config changes are audited by the `merchant_fee_configs_audit` trigger into `fee_config_change_logs` (operator = JWT email or demo label), so every save path is logged without client code.
 - Demo data reads go through server functions in `src/lib/merchant-data.functions.ts` (admin client, merchant view locked to the demo merchant); business tables have no public read policies.
+- Transactions detail expansion is local state keyed by order ID and rendered as a table subrow; this keeps the action column compact without modal navigation.

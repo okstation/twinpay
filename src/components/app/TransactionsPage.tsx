@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { BadgeDollarSign, CircleDollarSign, Download, Layers, ReceiptText, Undo2, WalletCards, type LucideIcon } from "lucide-react";
+import { BadgeDollarSign, ChevronDown, CircleDollarSign, Download, Layers, ReceiptText, Undo2, WalletCards, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { orderStatus, refundTotals, type OrderStatus } from "@/lib/orders";
 import { toCsv } from "@/lib/split";
@@ -19,7 +20,7 @@ const STATUS_CLS: Record<string, string> = {
   SUCCESS: "bg-success/10 text-success", PENDING_PAY: "bg-muted text-muted-foreground", REFUNDING: "bg-warning/10 text-warning",
   PARTIAL_REFUND: "bg-info/10 text-info", REFUNDED: "bg-destructive/10 text-destructive",
 };
-const DEFAULT_WIDTHS = [56, 230, 100, 110, 110, 260, 110, 190, 210, 190, 150, 140, 340];
+const DEFAULT_WIDTHS = [56, 230, 100, 110, 110, 260, 110, 190, 210, 190, 150, 140, 170];
 
 function Resizer({ i, onResize }: { i: number; onResize: (i: number, w: number) => void }) {
   const start = (e: React.PointerEvent<HTMLSpanElement>) => {
@@ -45,6 +46,7 @@ export function TransactionsPage() {
   const empty = { from: "", to: "", channel: "", status: "", q: "", mno: "", uno: "" };
   const [form, setForm] = useState({ ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, (search as Record<string, string | undefined>)[k] ?? ""])) });
   const [widths, setWidths] = useState(DEFAULT_WIDTHS);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const resize = (i: number, w: number) => setWidths((ws) => ws.map((x, j) => (j === i ? Math.max(48, w) : x)));
 
   const all: Row[] = data.orders.map((o) => { const tt = refundTotals(o.id, refunds); return { ...o, ...tt, status: orderStatus(o.tx_amount, tt) }; });
@@ -140,12 +142,13 @@ export function TransactionsPage() {
             <thead>
               <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground [&>th]:relative [&>th]:truncate [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:last-child]:sticky [&>th:last-child]:right-0 [&>th:last-child]:bg-card">
                 <th>{t("txSeq")}<Resizer i={0} onResize={resize} /></th><th>{t("txPlatformNo")}<Resizer i={1} onResize={resize} /></th><th>{t("txOrderStatus")}<Resizer i={2} onResize={resize} /></th><th className="text-right">{t("txOrderAmt")}<Resizer i={3} onResize={resize} /></th><th className="text-right">{t("txRefundAmt")}<Resizer i={4} onResize={resize} /></th><th>{t("txMerchantName")}<Resizer i={5} onResize={resize} /></th><th>{t("txMerchantCode")}<Resizer i={6} onResize={resize} /></th><th>{t("channel")}<Resizer i={7} onResize={resize} /></th><th>{t("txMerchantNo")}<Resizer i={8} onResize={resize} /></th><th>{t("txUpstreamNo")}<Resizer i={9} onResize={resize} /></th><th>{t("txTime")}<Resizer i={10} onResize={resize} /></th><th>{t("txRemark")}<Resizer i={11} onResize={resize} /></th>
-                <th className="sticky right-0 bg-card">{t("splitDetail")}</th>
+                <th className="sticky right-0 bg-card text-center">{t("txActions")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((o, i) => (
-                <tr key={o.id} className="border-b border-border/60 hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-3 [&>td:last-child]:overflow-visible [&>td:last-child]:whitespace-normal [&>td:last-child]:align-top">
+                <Fragment key={o.id}>
+                <tr className="border-b border-border/60 hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-3">
                   <td className="text-muted-foreground">{i + 1}</td>
                   <td className="font-medium text-foreground">{o.order_no}</td>
                   <td><span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium", STATUS_CLS[o.status])}>{t(`st${o.status}` as TKey)}</span></td>
@@ -158,10 +161,38 @@ export function TransactionsPage() {
                   <td className="font-mono text-xs text-muted-foreground">{o.upstream_order_no ?? "—"}</td>
                   <td className="text-muted-foreground">{fmtTime(o.created_at)}</td>
                   <td className="text-muted-foreground" title={o.remark ?? undefined}>{o.remark ?? "—"}</td>
-                  <td className="sticky right-0 bg-card">
-                    <SplitInline order={o} />
+                  <td className="sticky right-0 bg-card text-center">
+                    <Button variant="link" size="sm" className="max-w-full px-0 text-xs font-semibold"
+                      aria-expanded={expandedOrderId === o.id} aria-controls={`order-detail-${o.id}`}
+                      onClick={() => setExpandedOrderId((current) => current === o.id ? null : o.id)}>
+                      {t("txDetail")}<ChevronDown className={cn("transition-transform motion-reduce:transition-none", expandedOrderId === o.id && "rotate-180")} />
+                    </Button>
                   </td>
                 </tr>
+                {expandedOrderId === o.id && (
+                  <tr id={`order-detail-${o.id}`}>
+                    <td colSpan={DEFAULT_WIDTHS.length} className="border-b border-border bg-muted/30 p-0">
+                      <section aria-label={`${t("txDetail")} ${o.order_no}`} className="sticky left-0 w-[min(42rem,calc(100vw-5rem))] max-w-full space-y-4 p-5 sm:w-[min(48rem,calc(100vw-20rem))]">
+                        <h2 className="text-sm font-semibold text-foreground">{t("txDetail")} · {o.order_no}</h2>
+                        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
+                          {([
+                            [t("txMerchantNo"), o.merchant_order_no],
+                            [t("txUpstreamNo"), o.upstream_order_no],
+                            [t("txTime"), fmtTime(o.created_at)],
+                            [t("txRemark"), o.remark],
+                          ] as const).map(([label, value]) => (
+                            <div key={label} className="min-w-0 space-y-1">
+                              <dt className="text-muted-foreground">{label}</dt>
+                              <dd className="break-words text-foreground">{value ?? "—"}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <SplitInline order={o} />
+                      </section>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
