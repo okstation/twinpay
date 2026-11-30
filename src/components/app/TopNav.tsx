@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DEVELOPMENT_MODE } from "@/lib/development-mode";
+import logoAsset from "@/assets/twinpay-logo.png.asset.json";
 
 const langs: { id: Lang; label: string }[] = [
   { id: "zh-Hans", label: "简体中文" },
@@ -16,15 +17,13 @@ const langs: { id: Lang; label: string }[] = [
 
 export function Logo() {
   return (
-    <div className="flex items-center gap-2.5">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="9" className="fill-primary" />
-        <path d="M9 9h14M16 9v14" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary-foreground" />
-      </svg>
-      <span className="text-[15px] font-semibold tracking-tight text-foreground">
-        TwinPay
-      </span>
-    </div>
+    <img
+      src={logoAsset.url}
+      width={1153}
+      height={294}
+      alt="TwinPay"
+      className="h-8 w-auto mix-blend-multiply"
+    />
   );
 }
 
