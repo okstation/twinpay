@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Restore transaction table card corner clipping and visible, subtle column resize handles; 1826×1275 and 1440×900 desktop checks confirmed 230→300px drag, detail expansion/collapse, no runtime errors and three passing order tests.
 - [x] Separate expanded merchant order details from adjacent transactions with a selected-row tint, framed detail panel and scoped top/bottom rules; expand/switch/collapse verified at 1826×1275 and 1440×900, three order tests passed.
 - [x] Contain the left navigation in a crystal-white floating panel; agent board and merchant menu switching verified at 1826×1275/1440×900 with no overflow or runtime errors; six navigation tests passed.
 - [x] Apply the selected crystal-white palette, crisp card/side edges and clearer text; merchant/platform navigation and 1826×1275/1440×900 desktop views verified, seven navigation tests passed.

@@ -31,8 +31,8 @@ function Resizer({ i, onResize }: { i: number; onResize: (i: number, w: number) 
     const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.cursor = ""; };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); document.body.style.cursor = "col-resize";
   };
-  return <span role="separator" aria-orientation="vertical" aria-label="resize" onPointerDown={start}
-    className="absolute inset-y-2 right-0 w-2 cursor-col-resize touch-none hover:bg-muted" />;
+  return <span role="separator" aria-orientation="vertical" aria-label="resize" title="resize" onPointerDown={start}
+    className="absolute inset-y-3 right-0 z-10 w-3 cursor-col-resize touch-none before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-input/80 before:transition-colors hover:before:bg-primary active:before:bg-primary motion-reduce:before:transition-none" />;
 }
 const inputCls = "h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-hidden focus:ring-2 focus:ring-ring/30";
 
@@ -134,7 +134,7 @@ export function TransactionsPage() {
         ))}
       </div>
 
-      <BentoCard className="p-0">
+      <BentoCard className="overflow-hidden p-0">
         <div className="overflow-x-auto">
           <table className="table-fixed text-sm tabular-nums" style={{ width: widths.reduce((a, b) => a + b, 0) }}>
             <colgroup>{widths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
