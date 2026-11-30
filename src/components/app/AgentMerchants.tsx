@@ -84,12 +84,49 @@ export function AgentMerchants() {
   );
 }
 
+/** Canonical text for a numeric field: trims float noise, blank for invalid values. */
+const display = (v: number) => (Number.isFinite(v) ? String(Math.round(v * 1_000_000) / 1_000_000) : "");
+
+/** Keeps digits plus at most one decimal point; everything else is typed by hand, no spinner arrows. */
+function sanitizeDecimal(raw: string, integerOnly = false) {
+  let out = "";
+  let seenDot = false;
+  for (const ch of raw) {
+    if (ch >= "0" && ch <= "9") out += ch;
+    else if (ch === "." && !integerOnly && !seenDot) { out += "."; seenDot = true; }
+  }
+  return out;
+}
+
+function DecimalInput({ id, value, onChange, integerOnly = false, className }: {
+  id: string; value: number; onChange: (v: number) => void; integerOnly?: boolean; className?: string;
+}) {
+  const [draft, setDraft] = useState(display(value));
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    if (!typing) setDraft(display(value));
+  }, [value, typing]);
+
+  const handle = (raw: string) => {
+    const clean = sanitizeDecimal(raw, integerOnly);
+    setDraft(clean);
+    onChange(clean === "" ? Number.NaN : Number(clean));
+  };
+
+  return (
+    <input id={id} type="text" inputMode={integerOnly ? "numeric" : "decimal"} autoComplete="off" spellCheck={false}
+      value={draft} onChange={(e) => handle(e.target.value)}
+      onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} className={className} />
+  );
+}
+
 function RateField({ id, label, value, onChange, unit = "%" }: { id: string; label: string; value: number; onChange: (v: number) => void; unit?: string }) {
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="text-[11px] text-muted-foreground">{label}</label>
       <div className="flex items-center rounded-lg border border-input bg-card px-2">
-        <input id={id} type="number" step="0.01" min="0" value={value} onChange={(e) => onChange(Number(e.target.value))}
+        <DecimalInput id={id} value={value} onChange={onChange}
           className="min-w-0 w-full bg-transparent py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
         <span className="shrink-0 text-xs text-muted-foreground">{unit}</span>
       </div>
@@ -134,6 +171,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
   const FIELDS: [keyof Pricing, string][] = [["upstream", t("upstreamCost")], ["merchant", t("merchantRate")], ["service", t("serviceRate")], ["fixed", t("fixedServiceFee")], ["fx", t("fxMarkup")]];
   const changes = CHANNELS.flatMap((c) => FIELDS.filter(([k]) => (original[c]?.[k] ?? 0) !== (rates[c]?.[k] ?? 0)).map(([k, label]) => ({ c, k, label, from: original[c]?.[k] ?? 0, to: rates[c]?.[k] ?? 0 })));
   const fmt = (k: keyof Pricing, v: number) => (k === "fixed" ? v.toFixed(2) : `${v.toFixed(2)}%`);
+  const show = (v: number, f: (n: number) => string) => (Number.isFinite(v) ? f(v) : "—");
   const bigMove = changes.some((x) => x.k !== "fixed" && Math.abs(x.to - x.from) >= 0.5);
 
   const save = useMutation({
@@ -187,18 +225,18 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
           <div className="rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
             <p className="text-xs text-ink-foreground/60">{t("profitCalc")} · {channel}</p>
             <p className="mt-2 text-sm leading-relaxed">
-              {t("spreadIs")} <b className="tabular-nums">{p.spreadPct.toFixed(2)}%</b>
+              {t("spreadIs")} <b className="tabular-nums">{show(p.spreadPct, (n) => `${n.toFixed(2)}%`)}</b>
             </p>
             <label className="mt-3 block text-xs text-ink-foreground/60" htmlFor="vol">{t("monthlyVol")} (SGD)</label>
-            <input id="vol" type="number" step="10000" min="0" value={volume} onChange={(e) => setVolume(Number(e.target.value))}
+            <DecimalInput id="vol" value={volume} onChange={setVolume}
               className="mt-1 w-full rounded-lg bg-ink-foreground/10 px-3 py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
             <label className="mt-3 block text-xs text-ink-foreground/60" htmlFor="monthly-count">{t("monthlyCount")}</label>
-            <input id="monthly-count" type="number" step="1" min="0" value={count} onChange={(e) => setCount(Math.max(0, Math.floor(Number(e.target.value))))}
+            <DecimalInput id="monthly-count" value={count} integerOnly onChange={(v) => setCount(Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0)}
               className="mt-1 w-full rounded-lg bg-ink-foreground/10 px-3 py-1.5 text-sm font-semibold tabular-nums outline-hidden" />
             <p className="mt-4 text-xs text-ink-foreground/60">{t("brings")}</p>
             <div className="mt-1 grid grid-cols-2 gap-3 tabular-nums">
-              <div className="min-w-0"><p className="break-all text-2xl font-bold">{p.feeProfit.toLocaleString("en-US")}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("feeIncome")}</p></div>
-              <div className="min-w-0"><p className="break-all text-2xl font-bold">{p.fxProfit.toLocaleString("en-US")}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("fxIncome")}</p></div>
+              <div className="min-w-0"><p className="break-all text-2xl font-bold">{show(p.feeProfit, (n) => n.toLocaleString("en-US"))}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("feeIncome")}</p></div>
+              <div className="min-w-0"><p className="break-all text-2xl font-bold">{show(p.fxProfit, (n) => n.toLocaleString("en-US"))}</p><p className="text-[11px] text-ink-foreground/60">SGD {t("fxIncome")}</p></div>
             </div>
           </div>
           {!valid && <p role="alert" className="text-xs text-destructive">{t("invalidFees")}</p>}

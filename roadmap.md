@@ -13,3 +13,4 @@
 - [ ] Connect production payments and external callbacks (waiting for upstream documentation and merchant authorization).
 - [x] Agent business board (KPIs, 14-day trend, channels, top merchants).
 - [x] Fee save safety: change diff + type merchant code; API page: RESET to regenerate key, confirm IP removal and webhook changes.
+- [x] Fee inputs hand-typed only (no spinner arrows) across rate fields and projections.
