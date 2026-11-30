@@ -215,7 +215,7 @@ const dict = {
   orders: { "zh-Hans": "笔", en: "orders" },
   navDashboard: { "zh-Hans": "资金概览", en: "Dashboard" },
   navTx: { "zh-Hans": "交易明细", en: "Transactions" },
-  navPayout: { "zh-Hans": "提现与汇兑中心", en: "Payouts & FX" },
+  navPayout: { "zh-Hans": "提现与汇兑", en: "Payouts & FX" },
   navProfile: { "zh-Hans": "商户信息", en: "Merchant profile" },
   txTime: { "zh-Hans": "交易时间", en: "Transaction time" },
   txFrom: { "zh-Hans": "开始日期", en: "Start date" },
