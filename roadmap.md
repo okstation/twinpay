@@ -14,3 +14,5 @@
 - [x] Agent business board (KPIs, 14-day trend, channels, top merchants).
 - [x] Fee save safety: change diff + type merchant code; API page: RESET to regenerate key, confirm IP removal and webhook changes.
 - [x] Fee inputs hand-typed only (no spinner arrows) across rate fields and projections.
+
+- [ ] Link merchant registration, expandable company/contact/documents, and per-merchant fee history.

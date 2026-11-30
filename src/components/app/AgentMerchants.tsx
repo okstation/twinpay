@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Loader2, SlidersHorizontal, Zap } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { ChevronDown, History, Loader2, SlidersHorizontal, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { agentOverviewQuery } from "@/lib/merchant-queries";
@@ -13,6 +13,12 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 import { FeeChangeLog } from "./FeeChangeLog";
+import { MerchantInformation } from "./MerchantInformation";
+import { RegistrationAccess, useApplicationSession } from "./RegistrationAccess";
+import { getRegisteredMerchants } from "@/lib/merchant-application.functions";
+import type { Database } from "@/integrations/supabase/types";
+type EditingMerchant = { id: string; name: string; code: string; isPrivate: boolean };
+type Fee = Database["public"]["Tables"]["merchant_fee_configs"]["Row"];
 
 const CHANNELS = ["PayNow QR", "Alipay+", "WeChat Pay", "云闪付", "Visa / Mastercard"];
 type Pricing = { upstream: number; merchant: number; fx: number; service: number; fixed: number; settlement: number };
@@ -32,14 +38,20 @@ const kycStyle = (s: string) =>
 
 function useInvalidate() {
   const qc = useQueryClient();
-  return () => { void qc.invalidateQueries({ queryKey: ["agent-overview"] }); void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] }); void qc.invalidateQueries({ queryKey: ["fee-change-logs"] }); };
+  return () => { void qc.invalidateQueries({ queryKey: ["agent-overview"] }); void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] }); void qc.invalidateQueries({ queryKey: ["fee-change-logs"] }); void qc.invalidateQueries({ queryKey: ["private-applications"] }); void qc.invalidateQueries({ queryKey: ["private-fee-history"] }); };
 }
 
 export function AgentMerchants() {
   const { t } = useI18n();
   const { data } = useSuspenseQuery(agentOverviewQuery());
   const invalidate = useInvalidate();
-  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [editing, setEditing] = useState<EditingMerchant | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const { data: session } = useApplicationSession();
+  const privateQuery = useQuery({ queryKey: ["private-applications", session?.user.id], queryFn: () => getRegisteredMerchants(), enabled: !!session });
+  const privateData = session ? privateQuery.data : undefined;
+  const merchants = [...(privateData?.merchants ?? []), ...data.merchants];
+  const fees = useMemo(() => [...data.fees, ...(privateData?.fees ?? []).filter(f => !data.fees.some(existing => existing.id === f.id))], [data.fees, privateData?.fees]);
   const approve = useMutation({
     mutationFn: async (id: string) => {
       const { data: sub, error } = await supabase.rpc("approve_merchant", { p_merchant_id: id });
@@ -52,34 +64,31 @@ export function AgentMerchants() {
 
   return (
     <div className="space-y-4">
-    <BentoCard>
-      <ul className="divide-y divide-border">
-        {data.merchants.map((m) => (
-          <li key={m.id} className="grid grid-cols-1 items-center gap-3 py-4 md:grid-cols-[minmax(0,1fr)_auto_auto]">
-            <div className="min-w-0">
-              <p className="truncate font-medium text-foreground">{m.merchant_name}</p>
-              <p className="truncate text-xs tabular-nums text-muted-foreground">
-                {m.merchant_code} · UEN {m.uen_number ?? "—"} · {m.contact_phone} · {m.business_type}{m.upstream_sub_mid ? ` · ${m.upstream_sub_mid}` : ""}
-              </p>
-            </div>
-            <span className={cn("w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold", kycStyle(m.kyc_status))}>{m.kyc_status}</span>
-            <div className="flex gap-2">
-              {m.kyc_status === "PENDING" || m.kyc_status === "UPSTREAM_REVIEW" ? (
-                <Button size="sm" onClick={() => approve.mutate(m.id)} disabled={approve.isPending}>
-                  {approve.isPending && approve.variables === m.id ? <Loader2 className="animate-spin" /> : <Zap />}{t("approve")}
+      <BentoCard>
+        <ul className="divide-y divide-border">
+          {merchants.map(m => {
+            const application = privateData?.merchants.find(row => row.id === m.id);
+            const isPrivate = !!application;
+            const allowed = !isPrivate || !!privateData?.canReview;
+            return <li key={m.id}>
+              <div className="grid grid-cols-1 items-center gap-3 py-4 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+                <Button variant="ghost" className="h-auto min-w-0 justify-start gap-3 whitespace-normal px-0 py-2 text-left" onClick={() => setExpanded(expanded === m.id ? null : m.id)} aria-expanded={expanded === m.id} aria-controls={`merchant-info-${m.id}`}>
+                  <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", expanded === m.id && "rotate-180")} />
+                  <span className="min-w-0"><span className="block break-words font-medium text-foreground">{m.merchant_name}</span><span className="mt-1 block break-words text-xs font-normal tabular-nums text-muted-foreground">{m.merchant_code} · UEN {m.uen_number ?? "—"} · {m.business_type}</span></span>
                 </Button>
-              ) : (
-                <Button size="sm" variant="outline" onClick={() => setEditing({ id: m.id, name: m.merchant_name })}>
-                  <SlidersHorizontal />{t("configureFees")}
-                </Button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-      <FeeDrawer merchant={editing} onClose={() => setEditing(null)} />
-    </BentoCard>
-    <FeeChangeLog merchants={data.merchants} />
+                <span className={cn("w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold", kycStyle(m.kyc_status))}>{m.kyc_status}</span>
+                <div className="flex gap-2">
+                  {m.kyc_status === "PENDING" || m.kyc_status === "UPSTREAM_REVIEW" ? <Button size="sm" onClick={() => approve.mutate(m.id)} disabled={approve.isPending || !allowed} title={!allowed ? t("reviewRequired") : undefined}>{approve.isPending && approve.variables === m.id ? <Loader2 className="animate-spin" /> : <Zap />}{t("approve")}</Button> : <Button size="sm" variant="outline" onClick={() => setEditing({ id: m.id, name: m.merchant_name, code: m.merchant_code, isPrivate })}><SlidersHorizontal />{t("configureFees")}</Button>}
+                </div>
+              </div>
+              {expanded === m.id && <MerchantInformation merchantId={m.id} {...(application ? { application } : {})} />}
+            </li>;
+          })}
+        </ul>
+        <FeeDrawer merchant={editing} fees={fees} canEdit={!editing?.isPrivate || !!privateData?.canReview} onClose={() => setEditing(null)} />
+      </BentoCard>
+      {!session && <RegistrationAccess />}
+      {session && privateQuery.isError && <Button variant="outline" onClick={() => void privateQuery.refetch()}>{t("loadFailed")} · {t("retry")}</Button>}
     </div>
   );
 }
@@ -135,10 +144,10 @@ function RateField({ id, label, value, onChange, unit = "%", prefix, integerOnly
   );
 }
 
-function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string } | null; onClose: () => void }) {
+function FeeDrawer({ merchant, fees, canEdit, onClose }: { merchant: EditingMerchant | null; fees: Fee[]; canEdit: boolean; onClose: () => void }) {
   const { t } = useI18n();
-  const { data } = useSuspenseQuery(agentOverviewQuery());
   const invalidate = useInvalidate();
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [rates, setRates] = useState<Record<string, Pricing>>({});
   const [channel, setChannel] = useState("Alipay+");
   const [volume, setVolume] = useState(100000);
@@ -147,17 +156,17 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
   const [original, setOriginal] = useState<Record<string, Pricing>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [typed, setTyped] = useState("");
-  const code = data.merchants.find((m) => m.id === merchant?.id)?.merchant_code ?? "";
+  const code = merchant?.code ?? "";
 
   useEffect(() => {
     if (!merchant) return;
     const next: Record<string, Pricing> = {};
     for (const c of CHANNELS) {
-      const f = data.fees.find((x) => x.merchant_id === merchant.id && x.channel_code === c);
+      const f = fees.find((x) => x.merchant_id === merchant.id && x.channel_code === c);
       next[c] = f ? { upstream: pct(f.upstream_cost_rate), merchant: pct(f.merchant_fee_rate), fx: pct(f.fx_markup_rate), service: pct(f.service_fee_rate), fixed: f.fixed_fee, settlement: f.settlement_days } : (DEFAULTS[c] ?? ZERO);
     }
-    setRates(next); setOriginal(next); setTyped(""); setConfirmOpen(false);
-  }, [merchant, data.fees]);
+    setRates(next); setOriginal(next); setTyped(""); setConfirmOpen(false); setHistoryOpen(false);
+  }, [merchant, fees]);
 
   const cur = rates[channel] ?? DEFAULTS[channel] ?? ZERO;
   const set = (key: keyof Pricing, value: number) => setRates((r) => ({ ...r, [channel]: { ...(r[channel] ?? cur), [key]: value } }));
@@ -178,7 +187,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
   const save = useMutation({
     mutationFn: async () => {
       if (!merchant) return;
-      if (!valid) throw new Error("Invalid fees");
+      if (!valid || !canEdit) throw new Error("Invalid fees");
       for (const c of CHANNELS) {
         const r = rates[c]; if (!r) continue;
         const { error } = await supabase.rpc("update_fee_config_with_service", { p_merchant_id: merchant.id, p_channel: c, p_upstream: r.upstream / 100, p_merchant: r.merchant / 100, p_fx: r.fx / 100, p_service: r.service / 100, p_fixed: r.fixed, p_settlement_days: r.settlement });
@@ -194,9 +203,12 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>{t("configureFees")}</SheetTitle>
-          <SheetDescription>{merchant?.name}</SheetDescription>
+          <SheetDescription>{merchant?.name} · {code}</SheetDescription>
+          <Button size="sm" variant="ghost" className="mt-2 w-fit" onClick={() => setHistoryOpen(v => !v)} aria-expanded={historyOpen} aria-controls="merchant-fee-history"><History />{t("feeHistory")}<ChevronDown className={cn(historyOpen && "rotate-180")} /></Button>
         </SheetHeader>
         <div className="space-y-4 px-4 pb-6">
+          {historyOpen && merchant && <div id="merchant-fee-history"><FeeChangeLog merchantId={merchant.id} isPrivate={merchant.isPrivate} /></div>}
+          <fieldset disabled={!canEdit} className="space-y-4 disabled:opacity-60">
           <div role="group" aria-label="Channel" className="flex flex-wrap gap-1.5">
             {CHANNELS.map((c) => (
               <Button key={c} size="sm" variant={channel === c ? "default" : "secondary"} onClick={() => setChannel(c)} aria-pressed={channel === c}>{c}</Button>
@@ -242,9 +254,11 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
             </div>
           </div>
           {!valid && <p role="alert" className="text-xs text-destructive">{t("invalidFees")}</p>}
-          <Button className="w-full" size="lg" onClick={() => { setTyped(""); setConfirmOpen(true); }} disabled={save.isPending || !valid || changes.length === 0}>
+          <Button className="w-full" size="lg" onClick={() => { setTyped(""); setConfirmOpen(true); }} disabled={save.isPending || !canEdit || !valid || changes.length === 0}>
             {changes.length === 0 ? t("noFeeChanges") : `${t("save")} · ${changes.length}`}
           </Button>
+          </fieldset>
+          {!canEdit && <p className="text-xs text-muted-foreground">{t("reviewRequired")}</p>}
           <Dialog open={confirmOpen} onOpenChange={(o) => !save.isPending && setConfirmOpen(o)}>
             <DialogContent>
               <DialogHeader>
@@ -264,7 +278,7 @@ function FeeDrawer({ merchant, onClose }: { merchant: { id: string; name: string
               <Input id="fee-confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} className="font-mono" />
               <DialogFooter>
                 <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={save.isPending}>{t("cancel")}</Button>
-                <Button onClick={() => save.mutate()} disabled={save.isPending || typed.trim() !== code || !code}>
+                <Button onClick={() => save.mutate()} disabled={save.isPending || !canEdit || typed.trim() !== code || !code}>
                   {save.isPending && <Loader2 className="animate-spin" />}{t("confirmSaveFees")}
                 </Button>
               </DialogFooter>

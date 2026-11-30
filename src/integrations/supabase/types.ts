@@ -387,8 +387,13 @@ export type Database = {
       }
       merchants: {
         Row: {
+          application_documents: Json
+          application_owner_id: string | null
           br_number: string | null
           business_type: string
+          business_website: string | null
+          contact_email: string | null
+          contact_name: string | null
           contact_phone: string
           created_at: string | null
           id: string
@@ -396,6 +401,7 @@ export type Database = {
           merchant_code: string
           merchant_name: string
           outlets_and_terminals: Json | null
+          registered_address: string | null
           reject_reason: string | null
           settlement_bank: Json | null
           uen_number: string | null
@@ -403,8 +409,13 @@ export type Database = {
           website_or_pos_sn: string | null
         }
         Insert: {
+          application_documents?: Json
+          application_owner_id?: string | null
           br_number?: string | null
           business_type: string
+          business_website?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
           contact_phone: string
           created_at?: string | null
           id?: string
@@ -412,6 +423,7 @@ export type Database = {
           merchant_code: string
           merchant_name: string
           outlets_and_terminals?: Json | null
+          registered_address?: string | null
           reject_reason?: string | null
           settlement_bank?: Json | null
           uen_number?: string | null
@@ -419,8 +431,13 @@ export type Database = {
           website_or_pos_sn?: string | null
         }
         Update: {
+          application_documents?: Json
+          application_owner_id?: string | null
           br_number?: string | null
           business_type?: string
+          business_website?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
           contact_phone?: string
           created_at?: string | null
           id?: string
@@ -428,6 +445,7 @@ export type Database = {
           merchant_code?: string
           merchant_name?: string
           outlets_and_terminals?: Json | null
+          registered_address?: string | null
           reject_reason?: string | null
           settlement_bank?: Json | null
           uen_number?: string | null
@@ -588,6 +606,24 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       withdrawal_orders: {
         Row: {
           applied_fx_rate: number
@@ -722,6 +758,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       sandbox_create_order: {
         Args: {
           p_amount: number
@@ -834,6 +877,21 @@ export type Database = {
         }
         Returns: string
       }
+      submit_merchant_application_details: {
+        Args: {
+          p_bank: Json
+          p_business_type: string
+          p_business_website: string
+          p_contact_email: string
+          p_contact_name: string
+          p_documents: Json
+          p_name: string
+          p_phone: string
+          p_registered_address: string
+          p_uen: string
+        }
+        Returns: string
+      }
       update_fee_config: {
         Args: {
           p_channel: string
@@ -886,7 +944,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1013,6 +1071,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

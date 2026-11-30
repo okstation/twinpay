@@ -40,3 +40,5 @@ use the editor.
 - Fee config changes are audited by the `merchant_fee_configs_audit` trigger into `fee_config_change_logs` (operator = JWT email or demo label), so every save path is logged without client code.
 - Demo data reads go through server functions in `src/lib/merchant-data.functions.ts` (admin client, merchant view locked to the demo merchant); business tables have no public read policies.
 - Transactions detail expansion is local state keyed by order ID and rendered as a table subrow; this keeps the action column compact without modal navigation.
+- Registration extensions and KYC documents are owner/admin protected; public demo reads must exclude owned applications, because real contact and identity documents cannot enter the unauthenticated demo.
+- Merchant information expands inline; fee history is fetched by merchant ID and opened inside that merchant's pricing drawer, to avoid cross-merchant history mixing.

@@ -9,8 +9,8 @@ export const merchantDashboardQuery = (code: string) =>
 export const agentOverviewQuery = () =>
   queryOptions({ queryKey: ["agent-overview"], queryFn: () => getAgentOverview() });
 
-export const feeChangeLogsQuery = () =>
-  queryOptions({ queryKey: ["fee-change-logs"], queryFn: () => getFeeChangeLogs() });
+export const feeChangeLogsQuery = (merchantId: string) =>
+  queryOptions({ queryKey: ["fee-change-logs", merchantId], queryFn: () => getFeeChangeLogs({ data: { merchantId } }) });
 
 export const merchantRefundsQuery = (code: string) =>
   queryOptions({ queryKey: ["merchant-refunds", code], queryFn: () => getMerchantRefunds({ data: { code } }) });
