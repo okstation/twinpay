@@ -98,7 +98,7 @@ const dict = {
   submitFailed: { "zh-Hans": "提交失败，请稍后重试", en: "Submission failed, please try again" },
   recentPayouts: { "zh-Hans": "最近提现指令", en: "Recent payouts" },
   settlement: { "zh-Hans": "清算与出款控制台", en: "Settlement & payouts" },
-  merchantsPricing: { "zh-Hans": "商户进件与费率", en: "Merchants & pricing" },
+  merchantsPricing: { "zh-Hans": "商户费率", en: "Merchants & pricing" },
   gmv: { "zh-Hans": "平台总交易流水 GMV", en: "Platform GMV" },
   feeSpread: { "zh-Hans": "交易费率差总毛利", en: "Rate-spread profit" },
   fxSpread: { "zh-Hans": "汇兑点差总毛利", en: "FX spread profit" },
