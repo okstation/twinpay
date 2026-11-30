@@ -53,7 +53,7 @@ export function SideNav({ view, page }: { view: View; page: MerchantPage }) {
   const account = useAccountAccess();
   const visibleItems = items[view].filter(item => DEVELOPMENT_MODE ? item.page !== "admins" : !account.signedIn || (!!account.data && canAccessPage(account.data, view, item.page === "bank" ? "payouts" : item.page ?? "overview"))).sort((a, b) => view === "merchant" ? merchantNavigation.findIndex(p => p === a.page) - merchantNavigation.findIndex(p => p === b.page) : 0);
   return (
-    <aside aria-label={t(view === "merchant" ? "merchantView" : "agentView")} className="sticky top-16 flex h-[calc(100vh-4rem)] min-h-[540px] w-64 shrink-0 flex-col bg-sidebar-wash text-sidebar-foreground">
+    <aside aria-label={t(view === "merchant" ? "merchantView" : "agentView")} className="sticky top-16 flex h-[calc(100vh-4rem)] min-h-[540px] w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar-wash text-sidebar-foreground">
       <div className="flex min-h-0 flex-1 flex-col px-6 pt-10">
         <div className="flex h-12 shrink-0 items-center gap-2.5 px-4">
           <span className="flex shrink-0 items-center justify-center text-muted-foreground">

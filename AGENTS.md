@@ -54,7 +54,7 @@ use the editor.
 - Product events fire directly in existing user-action/mutation handlers with closed, non-personal schemas; registration completion means the application was saved, not approved.
 - Bank account management uses manage_settlement_bank_account with atomic add/edit/delete and an ordered accounts list inside settlement_bank; mirror its first account at the root to preserve existing payout readers, and restrict anonymous writes to the fixed unowned demo merchant.
 
-- Use ceramic-app surface/shadow tokens and sidebar aliases to the canvas for seamless presentation.
+- Use ceramic-app surface/shadow tokens and canvas-family sidebar aliases with a semantic edge border; crisp outlines keep desktop sections legible without diffuse shadows.
 - Animate the sidebar selection with a scoped Motion shared layout and reduced-motion support; keep navigation ordering and access filtering independent of animation.
 - Keep the dock simulation request in payment-simulation with fixed demo inputs; database RPCs remain the only source of fee calculations and ledger writes.
 - Overview trends use actual daily payment totals, not invented balance history.
