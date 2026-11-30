@@ -3,6 +3,11 @@ import { createContext, useContext, useState, type Context, type ReactNode } fro
 export type Lang = "zh-Hans" | "en";
 
 const dict = {
+  navBusinessGroup: { "zh-Hans": "业务管理", en: "Business" },
+  navFundsGroup: { "zh-Hans": "资金与渠道", en: "Funds & channels" },
+  navAnalyticsGroup: { "zh-Hans": "监控与分析", en: "Monitoring & analytics" },
+  navSettlementGroup: { "zh-Hans": "商户与清算", en: "Merchants & settlement" },
+  navAdminGroup: { "zh-Hans": "平台管理", en: "Administration" },
   addBankAccount: { "zh-Hans": "新增银行账户", en: "Add bank account" },
   deleteBankAccount: { "zh-Hans": "删除银行账户", en: "Delete bank account" },
   confirmBankDeletion: { "zh-Hans": "确认删除", en: "Confirm deletion" },

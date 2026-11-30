@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Restyle desktop sidebar with vertically balanced business groups, clearer active states and existing fund-flow disclosure; merchant/platform navigation verified at 1975×1275, seven regression tests passed.
 - [x] Add persistent bank accounts with separate add/edit actions, confirmed deletion, and coordinated desktop account list/details; desktop save, edit, cancellation, deletion and reload readback verified.
 - [x] Open development demo pages without login or manager/subaccount setup; keep real private data protected; unsigned-in local registration and document readback verified.
 - [x] Support five files each for business proof, premises photos and bank statements; signed-in submission of 15 files, owner-page readback and mobile layout verified.
