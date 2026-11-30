@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Apply reference-style mist sidebar, white capsule selection and lower/spaced menu placement; neutral content colors and merchant/platform navigation verified at 1975×1275, seven regression tests passed.
 - [x] Remove sidebar group captions and apply the selected maritime/indigo semantic palette throughout merchant, platform, login and registration surfaces; desktop appearance/menu switching verified at 1975×1275, six navigation tests passed.
 - [x] Replace floating/centered sidebar with integrated edge-aligned desktop navigation; merchant/platform menu clicks and active states verified at 1975×1275 and 1440×900, six navigation regression tests passed.
 - [x] Restyle desktop sidebar with vertically balanced business groups, clearer active states and existing fund-flow disclosure; merchant/platform navigation verified at 1975×1275, seven regression tests passed.
