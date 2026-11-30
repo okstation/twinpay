@@ -74,6 +74,7 @@
   --font-sans: "Geist", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
   --shadow-soft: 0 1px 2px oklch(0 0 0 / 1%), 0 0 0 1px var(--border);
   --shadow-dock: 0 8px 30px oklch(0 0 0 / 18%);
+  --shadow-sidebar-panel: 0 0 0 1px var(--sidebar-border), 0 4px 12px oklch(0 0 0 / 3%);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
