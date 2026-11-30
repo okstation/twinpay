@@ -7,3 +7,7 @@
 - [x] KYC & Outlets page + new merchant application form (PENDING)
 - [x] Agent console: profit overview, merchants & pricing drawer, T+1 settlement & payout simulator
 - [x] Add combined percentage + fixed service fee configuration and verify payment deductions, merchant net, agent profit, projections, refunds and exports.
+- [ ] Persist private API credentials/settings with sign-in and owner-only access.
+- [ ] Build signed sandbox order/query/refund APIs, replay protection and request logs.
+- [ ] Verify configuration and sandbox payment/refund flows end-to-end.
+- [ ] Connect production payments and external callbacks (waiting for upstream documentation and merchant authorization).

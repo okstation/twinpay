@@ -14,6 +14,257 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_credentials: {
+        Row: {
+          app_id: string
+          created_at: string
+          environment: string
+          id: string
+          ip_allowlist: string[]
+          merchant_id: string | null
+          owner_id: string
+          payment_url: string
+          refund_url: string
+          secret_encrypted: string
+          secret_last4: string
+          version: number
+          webhook_encrypted: string
+          webhook_last4: string
+        }
+        Insert: {
+          app_id: string
+          created_at?: string
+          environment?: string
+          id?: string
+          ip_allowlist?: string[]
+          merchant_id?: string | null
+          owner_id: string
+          payment_url?: string
+          refund_url?: string
+          secret_encrypted: string
+          secret_last4: string
+          version?: number
+          webhook_encrypted: string
+          webhook_last4: string
+        }
+        Update: {
+          app_id?: string
+          created_at?: string
+          environment?: string
+          id?: string
+          ip_allowlist?: string[]
+          merchant_id?: string | null
+          owner_id?: string
+          payment_url?: string
+          refund_url?: string
+          secret_encrypted?: string
+          secret_last4?: string
+          version?: number
+          webhook_encrypted?: string
+          webhook_last4?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_credentials_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_request_logs: {
+        Row: {
+          created_at: string
+          credential_id: string
+          duration_ms: number
+          event: string
+          id: string
+          path: string
+          resource_id: string | null
+          response_code: number
+        }
+        Insert: {
+          created_at?: string
+          credential_id: string
+          duration_ms: number
+          event: string
+          id?: string
+          path: string
+          resource_id?: string | null
+          response_code: number
+        }
+        Update: {
+          created_at?: string
+          credential_id?: string
+          duration_ms?: number
+          event?: string
+          id?: string
+          path?: string
+          resource_id?: string | null
+          response_code?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_request_logs_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "api_credentials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_request_nonces: {
+        Row: {
+          created_at: string
+          credential_id: string
+          nonce: string
+        }
+        Insert: {
+          created_at?: string
+          credential_id: string
+          nonce: string
+        }
+        Update: {
+          created_at?: string
+          credential_id?: string
+          nonce?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_request_nonces_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "api_credentials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_sandbox_orders: {
+        Row: {
+          agent_profit_amt: number
+          amount: number
+          channel: string
+          created_at: string
+          credential_id: string
+          currency: string
+          fixed_fee: number
+          id: string
+          merchant_fee_amt: number
+          merchant_fee_rate: number
+          merchant_net_amt: number
+          merchant_order_no: string
+          notes: string
+          platform_order_no: string
+          service_fee_amt: number
+          service_fee_rate: number
+          status: string
+          upstream_cost_rate: number
+          upstream_fee_amt: number
+        }
+        Insert: {
+          agent_profit_amt: number
+          amount: number
+          channel: string
+          created_at?: string
+          credential_id: string
+          currency: string
+          fixed_fee: number
+          id?: string
+          merchant_fee_amt: number
+          merchant_fee_rate: number
+          merchant_net_amt: number
+          merchant_order_no: string
+          notes?: string
+          platform_order_no?: string
+          service_fee_amt: number
+          service_fee_rate: number
+          status?: string
+          upstream_cost_rate: number
+          upstream_fee_amt: number
+        }
+        Update: {
+          agent_profit_amt?: number
+          amount?: number
+          channel?: string
+          created_at?: string
+          credential_id?: string
+          currency?: string
+          fixed_fee?: number
+          id?: string
+          merchant_fee_amt?: number
+          merchant_fee_rate?: number
+          merchant_net_amt?: number
+          merchant_order_no?: string
+          notes?: string
+          platform_order_no?: string
+          service_fee_amt?: number
+          service_fee_rate?: number
+          status?: string
+          upstream_cost_rate?: number
+          upstream_fee_amt?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_sandbox_orders_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "api_credentials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_sandbox_refunds: {
+        Row: {
+          amount: number
+          created_at: string
+          credential_id: string
+          fee_returned: number
+          id: string
+          merchant_refund_no: string
+          order_id: string
+          reason: string
+          status: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          credential_id: string
+          fee_returned: number
+          id?: string
+          merchant_refund_no: string
+          order_id: string
+          reason: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          credential_id?: string
+          fee_returned?: number
+          id?: string
+          merchant_refund_no?: string
+          order_id?: string
+          reason?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_sandbox_refunds_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "api_credentials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "api_sandbox_refunds_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "api_sandbox_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       merchant_fee_configs: {
         Row: {
           channel_code: string
@@ -364,6 +615,10 @@ export type Database = {
         Returns: undefined
       }
       approve_merchant: { Args: { p_merchant_id: string }; Returns: string }
+      claim_api_request: {
+        Args: { p_credential_id: string; p_nonce: string; p_version: number }
+        Returns: boolean
+      }
       confirm_payouts: { Args: never; Returns: number }
       create_refund: {
         Args: {
@@ -419,6 +674,68 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "withdrawal_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      sandbox_create_order: {
+        Args: {
+          p_amount: number
+          p_channel: string
+          p_credential_id: string
+          p_notes: string
+          p_order_no: string
+        }
+        Returns: {
+          agent_profit_amt: number
+          amount: number
+          channel: string
+          created_at: string
+          credential_id: string
+          currency: string
+          fixed_fee: number
+          id: string
+          merchant_fee_amt: number
+          merchant_fee_rate: number
+          merchant_net_amt: number
+          merchant_order_no: string
+          notes: string
+          platform_order_no: string
+          service_fee_amt: number
+          service_fee_rate: number
+          status: string
+          upstream_cost_rate: number
+          upstream_fee_amt: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "api_sandbox_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      sandbox_create_refund: {
+        Args: {
+          p_amount: number
+          p_credential_id: string
+          p_order_id: string
+          p_reason: string
+          p_refund_no: string
+        }
+        Returns: {
+          amount: number
+          created_at: string
+          credential_id: string
+          fee_returned: number
+          id: string
+          merchant_refund_no: string
+          order_id: string
+          reason: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "api_sandbox_refunds"
           isOneToOne: true
           isSetofReturn: false
         }
