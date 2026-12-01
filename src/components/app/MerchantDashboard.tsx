@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 import { Money } from "./Money";
 import { FxDrawer } from "./FxDrawer";
+import { ChartDetailBar, useChartFocus } from "./ChartDetail";
 import { ChannelBadge, StatusBadge, fmtTime } from "./shared";
 
 const route = getRouteApi("/");
@@ -42,6 +43,7 @@ export function MerchantDashboard() {
   const chOrders = paid.filter((o) => !refundedIds.has(o.id));
   const now = new Date();
   const chCodes = [...new Set([...CHANNELS.map((x) => x.ch), ...chOrders.map((o) => o.channel_code)])];
+  const [chIdx, chFocus] = useChartFocus();
   const chDays = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(now); d.setDate(d.getDate() - (13 - i));
     const k = dayKey(d);
@@ -118,12 +120,13 @@ export function MerchantDashboard() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <BentoCard className="p-8 lg:col-span-2" title={en ? `Volume by payment channel · 14 days (${currency})` : `各支付通道交易量 · 近 14 天（${currency}）`} action={<div className="flex flex-wrap justify-end gap-3 text-xs text-muted-foreground">{chCodes.map((ch) => <span key={ch} className="flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: colorOf(ch) }} />{ch}</span>)}</div>}>
           <p className="-mt-1 mb-2 text-xs text-subtle-foreground">{en ? "Paid orders only; orders with a refund request are excluded" : "仅统计已付款订单，已发起退款的订单不计入"}</p>
+          {(() => { const d = chIdx != null ? (chDays[chIdx] as Record<string, unknown> | undefined) : undefined; return <ChartDetailBar hint={en ? "Hover the chart to see daily details" : "将鼠标移到曲线上查看当日明细"} label={d?.label as string | undefined} items={d ? chCodes.map((ch) => ({ name: ch, color: colorOf(ch), value: Number(d[ch] ?? 0), unit: currency })) : []} />; })()}
           <div className="h-64 w-full" role="img" aria-label={en ? "Volume by payment channel" : "各支付通道交易量"}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chDays} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>
+              <LineChart data={chDays} {...chFocus} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>
                 <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} minTickGap={32} />
                 <YAxis axisLine={false} tickLine={false} width={52} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} />
-                <Tooltip formatter={(v) => `${Number(v).toFixed(2)} ${currency}`} />
+                <Tooltip content={() => null} cursor={{ stroke: "var(--border)" }} />
                 {chCodes.map((ch) => <Line key={ch} name={ch} type="monotone" dataKey={ch} stroke={colorOf(ch)} strokeWidth={2} dot={false} activeDot={{ r: 4 }} animationDuration={600} />)}
               </LineChart>
             </ResponsiveContainer>
