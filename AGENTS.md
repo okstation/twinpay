@@ -63,3 +63,4 @@ use the editor.
 
 - Initial portal intake uses an authenticated SECURITY DEFINER RPC with verified email, owner locking and idempotent return; preserve private owner/admin read paths.
 - Password recovery accepts Cloud recovery links/codes, never local OTPs; keep its public reset page outside demo access.
+- Tablet install is manifest-only PWA (public/manifest.webmanifest + icons, no service worker) so previews never serve stale caches; phones remain unsupported.

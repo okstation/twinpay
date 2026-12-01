@@ -21,7 +21,7 @@ export function Dock({ view, onView, onSimulate, simulating, onSignOut }: { view
     </Button>
   );
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem_+_env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
        <div className="pointer-events-auto flex max-w-full items-center gap-0.5 rounded-full bg-dock/90 p-1.5 text-dock-foreground shadow-dock ring-1 ring-dock-foreground/15 backdrop-blur-xl">
          {tab("merchant", "🏪", lang === "en" ? "Singapore merchant" : "新加坡商户端")}
          {tab("agent", "🛡️", lang === "en" ? "Agent console" : "代理商管理后端")}
