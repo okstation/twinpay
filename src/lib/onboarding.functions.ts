@@ -40,3 +40,13 @@ export const reviewOnboarding = createServerFn({ method: "POST" }).middleware([r
     if (result.error) throw new Error("Unable to review onboarding");
     return { state: result.data };
   });
+export const getOnboardingStats = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (role.error || !role.data) throw new Error("Platform administrator required");
+  const since = new Date(Date.now() - 7 * 86400000).toISOString();
+  const head = () => context.supabase.from("merchant_onboarding_workflows").select("merchant_id", { count: "exact", head: true });
+  const results = await Promise.all([...onboardingStates.map((s) => head().eq("state", s)), head().gte("submitted_at", since)]);
+  if (results.some((r) => r.error)) throw new Error("Unable to load onboarding statistics");
+  const counts = Object.fromEntries(onboardingStates.map((s, i) => [s, results[i]?.count ?? 0])) as Record<typeof onboardingStates[number], number>;
+  return { counts, recent: results[onboardingStates.length]?.count ?? 0 };
+});

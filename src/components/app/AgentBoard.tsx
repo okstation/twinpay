@@ -4,6 +4,7 @@ import { agentOverviewQuery } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { BentoCard } from "./Card";
 import { Money } from "./Money";
+import { OnboardingStatsCard } from "./OnboardingStatsCard";
 
 const L = {
   "zh-Hans": {
@@ -81,6 +82,8 @@ export function AgentBoard() {
           ))}
         </div>
       </BentoCard>
+
+      <OnboardingStatsCard />
 
       <BentoCard title={c.trend} className="md:col-span-4" action={<div className="flex gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />{c.gmv}</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" />{c.earn}</span></div>}>
         <div className="h-56 w-full" role="img" aria-label={c.trend}>
