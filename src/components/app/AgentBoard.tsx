@@ -112,7 +112,7 @@ export function AgentBoard() {
 
       <BentoCard title={c.chTrend} className="md:col-span-4" action={<div className="flex flex-wrap justify-end gap-3 text-xs text-muted-foreground">{channelCodes.map((ch) => <span key={ch} className="flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: colorOf(ch) }} />{ch}</span>)}</div>}>
         <p className="-mt-1 mb-2 text-xs text-subtle-foreground">{c.basis}</p>
-        <ChartDetailBar hint={hint} label={chDay?.label as string | undefined} items={chDay ? channelCodes.map((ch) => ({ name: ch, color: colorOf(ch), value: Number((chDay as Record<string, unknown>)[ch] ?? 0), unit: "SGD" })) : []} />
+        <ChartDetailBar hint={hint} label={chDay?.["label"] as string | undefined} items={chDay ? channelCodes.map((ch) => ({ name: ch, color: colorOf(ch), value: Number((chDay as Record<string, unknown>)[ch] ?? 0), unit: "SGD" })) : []} />
         <div className="h-64 w-full" role="img" aria-label={c.chTrend}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={channelDays} {...chFocus} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>
