@@ -183,6 +183,13 @@
       "when": 1796081515163,
       "tag": "0025_fix_portal_intake_email_binding",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796115310871,
+      "tag": "0026_merchant_onboarding_workflow",
+      "breakpoints": true
     }
   ]
 }

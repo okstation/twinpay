@@ -34,4 +34,11 @@ describe("Account permissions", () => {
     expect(canAccessPage({ ...child, isPlatformAdmin: true }, "agent", "settings")).toBe(true);
     expect(canAccessPage({ ...child, memberships: [{ merchant_id: null, permissions: ["settings"], active: true }] }, "agent", "settings")).toBe(true);
   });
+  it("only permits platform administrators to review private onboarding", () => {
+    expect(canAccessPage(null, "agent", "onboarding")).toBe(false);
+    expect(canAccessPage(child, "agent", "onboarding")).toBe(false);
+    expect(canAccessPage({ ...child, memberships: [{ merchant_id: null, permissions: ["onboarding"], active: true }] }, "agent", "onboarding")).toBe(false);
+    expect(canAccessPage({ ...child, isPlatformAdmin: true }, "agent", "onboarding")).toBe(true);
+    expect(canAccessPage({ ...child, isPlatformAdmin: true }, "merchant", "onboarding")).toBe(false);
+  });
 });

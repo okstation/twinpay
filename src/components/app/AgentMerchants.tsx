@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { getRouteApi } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronDown, History, Loader2, SlidersHorizontal, Zap } from "lucide-react";
 import { toast } from "sonner";
@@ -18,6 +19,8 @@ import { RegistrationAccess, useApplicationSession } from "./RegistrationAccess"
 import { getRegisteredMerchants } from "@/lib/merchant-application.functions";
 import { DEVELOPMENT_MODE, DEVELOPMENT_APPLICATIONS_KEY, type DevelopmentApplication } from "@/lib/development-mode";
 import type { Database } from "@/integrations/supabase/types";
+import { useAccountAccess } from "@/lib/account-queries";
+import { onboardingCopy } from "@/lib/onboarding";
 type EditingMerchant = { id: string; name: string; code: string; isPrivate: boolean };
 type Fee = Database["public"]["Tables"]["merchant_fee_configs"]["Row"];
 
@@ -43,16 +46,18 @@ function useInvalidate() {
 }
 
 export function AgentMerchants() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const navigate = getRouteApi("/").useNavigate();
+  const account = useAccountAccess();
   const { data } = useSuspenseQuery(agentOverviewQuery());
   const invalidate = useInvalidate();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<EditingMerchant | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const { data: session } = useApplicationSession();
-  const privateQuery = useQuery({ queryKey: ["private-applications", session?.user.id], queryFn: () => getRegisteredMerchants(), enabled: !DEVELOPMENT_MODE && !!session });
+  const privateQuery = useQuery({ queryKey: ["private-applications", session?.user.id], queryFn: () => getRegisteredMerchants(), enabled: !!session && account.data?.isPlatformAdmin === true });
   const demoApplications = useQuery({ queryKey: DEVELOPMENT_APPLICATIONS_KEY, queryFn: () => [] as DevelopmentApplication[], staleTime: Infinity });
-  const privateData = !DEVELOPMENT_MODE && session ? privateQuery.data : undefined;
+  const privateData = session && account.data?.isPlatformAdmin ? privateQuery.data : undefined;
   const merchants = [...(demoApplications.data ?? []), ...(privateData?.merchants ?? []), ...data.merchants];
   const fees = useMemo(() => [...data.fees, ...(privateData?.fees ?? []).filter(f => !data.fees.some(existing => existing.id === f.id))], [data.fees, privateData?.fees]);
   const approve = useMutation({
@@ -85,7 +90,7 @@ export function AgentMerchants() {
                 </Button>
                 <span className={cn("w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold", kycStyle(m.kyc_status))}>{m.kyc_status}</span>
                 <div className="flex gap-2">
-                  {(m.kyc_status === "PENDING" || m.kyc_status === "UPSTREAM_REVIEW") && <Button size="sm" onClick={() => approve.mutate(m.id)} disabled={approve.isPending || !allowed} title={!allowed ? t("reviewRequired") : undefined}>{approve.isPending && approve.variables === m.id ? <Loader2 className="animate-spin" /> : <Zap />}{t("approve")}</Button>}
+                  {(m.kyc_status === "PENDING" || m.kyc_status === "UPSTREAM_REVIEW") && <Button size="sm" onClick={() => { if (application?.application_owner_id) void navigate({ search: { view: "agent", page: "onboarding", demo: true } }); else approve.mutate(m.id); }} disabled={approve.isPending || !allowed} title={!allowed ? t("reviewRequired") : undefined}>{approve.isPending && approve.variables === m.id ? <Loader2 className="animate-spin" /> : <Zap />}{application?.application_owner_id ? onboardingCopy[lang].details : t("approve")}</Button>}
                   <Button size="sm" variant="outline" onClick={() => setEditing({ id: m.id, name: m.merchant_name, code: m.merchant_code, isPrivate })}><SlidersHorizontal />{t("configureFees")}</Button>
                 </div>
               </div>

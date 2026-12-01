@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { ArrowUpRight, Check, Clipboard, FileJson2, KeyRound, Loader2, Network, Plus, RefreshCw, Send, Settings2, ShieldCheck, Webhook, X } from "lucide-react";
+import { ArrowUpRight, Check, Clipboard, FileJson2, KeyRound, Loader2, Network, Plus, RefreshCw, Settings2, ShieldCheck, Webhook, X } from "lucide-react";
 import { toast } from "sonner";
 import { BentoCard } from "./Card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { UpstreamCallbackInspector } from "./UpstreamCallbackInspector";
+import { OnboardingRuleEditor } from "./OnboardingRuleEditor";
 
 type Environment = "sandbox" | "live";
 type LogStatus = "success" | "failed" | "retrying";
@@ -91,14 +91,6 @@ const callbacks = [
   { key: "settlementUrl", path: "/api/public/upstream/settlement-notify" },
 ] as const;
 
-const mappings = [
-  { local: "merchant_name", remote: "legal_entity_name", purpose: "company" },
-  { local: "uen_number", remote: "registration_number", purpose: "uen" },
-  { local: "contact_email", remote: "contact_email", purpose: "email" },
-  { local: "settlement_bank.bank_name", remote: "settlement_bank_name", purpose: "bank" },
-  { local: "settlement_bank.account_no", remote: "settlement_account_no", purpose: "account" },
-] as const;
-
 const isIPv4 = (value: string) => /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(value);
 
 export function AgentSettings() {
@@ -108,7 +100,6 @@ export function AgentSettings() {
   const [partnerId, setPartnerId] = useState("");
   const [gateway, setGateway] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [autoSubmit, setAutoSubmit] = useState(false);
   const [ips, setIps] = useState<string[]>([]);
   const [ipInput, setIpInput] = useState("");
   const [ipToRemove, setIpToRemove] = useState<string | null>(null);
@@ -224,21 +215,7 @@ export function AgentSettings() {
         </div>
       </BentoCard>
 
-      <BentoCard title={c.mapping} action={<Send className="size-4 text-muted-foreground" />}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div><p className="text-sm text-muted-foreground">{c.mappingSub}</p><p className="mt-1 text-xs text-muted-foreground">{c.autoDesc}</p></div>
-          <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-3 py-2">
-            <Switch id="auto-submit" checked={autoSubmit} onCheckedChange={setAutoSubmit} aria-label={c.auto} />
-            <label htmlFor="auto-submit" className="text-sm font-medium text-foreground">{autoSubmit ? c.auto : c.manual}</label>
-          </div>
-        </div>
-        <div className="mt-5 overflow-x-auto rounded-xl border border-border">
-          <table className="w-full min-w-[680px] text-sm">
-            <thead><tr className="border-b border-border bg-muted/30 text-left text-xs text-muted-foreground"><th className="px-4 py-3 font-medium">{c.twinpayField}</th><th className="px-4 py-3 font-medium">{c.upstreamField}</th><th className="px-4 py-3 font-medium">{c.purpose}</th></tr></thead>
-            <tbody>{mappings.map(row => <tr key={row.local} className="border-b border-border/60 last:border-0"><td className="px-4 py-3 font-mono text-xs text-foreground">{row.local}</td><td className="px-4 py-3 font-mono text-xs text-info">{row.remote}</td><td className="px-4 py-3 text-muted-foreground">{c[row.purpose]}</td></tr>)}</tbody>
-          </table>
-        </div>
-      </BentoCard>
+      <OnboardingRuleEditor />
 
       <BentoCard title={c.logs} action={<span className="rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{c.sample}</span>}>
         <p className="mb-4 text-sm text-muted-foreground">{c.logNote}</p>

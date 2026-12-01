@@ -1,7 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useId } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { ArrowLeftRight, BarChart3, Building2, Landmark, LayoutGrid, Receipt, RotateCcw, Settings2, ShieldCheck, Store, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Building2, Landmark, LayoutGrid, Receipt, RotateCcw, Settings2, ShieldCheck, Store, Workflow, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccountAccess } from "@/lib/account-queries";
 import { canAccessPage } from "@/lib/account-permissions";
@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 import { merchantNavigation } from "@/lib/dashboard-navigation";
 import { MerchantAccountMenu } from "@/components/app/MerchantAccountMenu";
 import { DEVELOPMENT_MODE } from "@/lib/development-mode";
+import { onboardingCopy } from "@/lib/onboarding";
 
 export type View = "merchant" | "agent";
-export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board" | "members" | "admins" | "settings";
+export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board" | "members" | "admins" | "settings" | "onboarding";
 
 const route = getRouteApi("/");
 
@@ -30,6 +31,7 @@ const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]
     { key: "agentBoard", icon: BarChart3, page: "board" },
     { key: "profit", icon: LayoutGrid, page: "overview" },
     { key: "merchantsPricing", icon: Building2, page: "merchants" },
+    { key: "kyc", icon: Workflow, page: "onboarding" },
     { key: "settlement", icon: Landmark, page: "settlement" },
     { key: "backendSettings", icon: Settings2, page: "settings" },
     { key: "administratorSettings", icon: ShieldCheck, page: "admins" },
@@ -43,7 +45,7 @@ const groups: Record<View, { label: TKey; pages: MerchantPage[] }[]> = {
   ],
   agent: [
     { label: "navAnalyticsGroup", pages: ["board", "overview"] },
-    { label: "navSettlementGroup", pages: ["merchants", "settlement"] },
+    { label: "navSettlementGroup", pages: ["merchants", "onboarding", "settlement"] },
     { label: "navAdminGroup", pages: ["settings", "admins"] },
   ],
 };
@@ -51,7 +53,7 @@ const groups: Record<View, { label: TKey; pages: MerchantPage[] }[]> = {
 export function SideNav({ view, page, merchantName, uen }: { view: View; page: MerchantPage; merchantName: string; uen: string }) {
   const highlightId = useId();
   const reduceMotion = useReducedMotion();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = route.useNavigate();
   const account = useAccountAccess();
   const current = DEVELOPMENT_MODE ? undefined : account.data?.owners[0];
@@ -80,7 +82,7 @@ export function SideNav({ view, page, merchantName, uen }: { view: View; page: M
           <Button variant="ghost"
             key={key}
             aria-current={active ? "page" : undefined}
-            title={t(key)}
+            title={p === "onboarding" ? onboardingCopy[lang].title : t(key)}
             onClick={() => p && navigate({ search: { ...(view === "agent" ? { view: "agent" as const } : { demo: true }), ...(p === "overview" ? {} : { page: p }) } })}
             className={cn(
               "relative isolate flex h-auto min-h-12 w-full items-center justify-start gap-3 whitespace-normal rounded-2xl px-4 py-3 text-left max-lg:justify-center max-lg:px-0 text-base leading-6 transition-colors motion-reduce:transition-none",
@@ -89,7 +91,7 @@ export function SideNav({ view, page, merchantName, uen }: { view: View; page: M
           >
             {active && <motion.span aria-hidden="true" data-nav-highlight layoutId="active-menu" className="pointer-events-none absolute inset-0 -z-10 rounded-2xl bg-sidebar-accent shadow-sidebar-pill" transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 29, mass: 0.8 }} />}
             <Icon className="size-5 shrink-0" strokeWidth={1.75} />
-            <span className="min-w-0 flex-1 max-lg:sr-only">{t(key)}</span>
+            <span className="min-w-0 flex-1 max-lg:sr-only">{p === "onboarding" ? onboardingCopy[lang].title : t(key)}</span>
           </Button>
           );
             })}

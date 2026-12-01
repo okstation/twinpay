@@ -23,4 +23,8 @@ describe("Separated merchant and platform navigation", () => {
     expect(dashboardPage("agent", "settings")).toBe("settings");
     expect(dashboardPage("merchant", "settings")).toBe("overview");
   });
+  it("keeps merchant onboarding in the platform view only", () => {
+    expect(dashboardPage("agent", "onboarding")).toBe("onboarding");
+    expect(dashboardPage("merchant", "onboarding")).toBe("overview");
+  });
 });

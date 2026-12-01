@@ -2,3 +2,5 @@
 - Keep callback inspection read-only and administrator-authorized on the server; demo navigation is not authentication.
 - Verify original UTF-8 signing bytes with Web Crypto and server-held HMAC secrets or submitted public RSA keys; AI never decides cryptographic validity.
 - Send only default-deny sanitized callback structures to the Gateway; consume typed streams fully and never automatically replay uncertain inference.
+- Map owned merchant submissions through database triggers into private onboarding snapshots; save versioned mapping rules and review atomically in administrator RPCs so alternate screens cannot bypass completeness checks.
+- Keep internal merchant activation separate from upstream connectivity; owned approvals never invent provider sub-merchant identifiers.

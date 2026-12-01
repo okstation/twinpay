@@ -26,6 +26,7 @@ export type Database = {
           permissions: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -75,6 +76,7 @@ export type Database = {
           webhook_encrypted: string
           webhook_last4: string
         }
+        ComputedFields: never
         Insert: {
           app_id: string
           created_at?: string
@@ -128,6 +130,7 @@ export type Database = {
           resource_id: string | null
           response_code: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credential_id: string
@@ -164,6 +167,7 @@ export type Database = {
           credential_id: string
           nonce: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credential_id: string
@@ -206,6 +210,7 @@ export type Database = {
           upstream_cost_rate: number
           upstream_fee_amt: number
         }
+        ComputedFields: never
         Insert: {
           agent_profit_amt: number
           amount: number
@@ -270,6 +275,7 @@ export type Database = {
           reason: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -316,17 +322,18 @@ export type Database = {
           effective_at: string
           id: string
           merchant_id: string | null
-          new_rates: Json
+          new_rates: NonNullable<Json>
           old_rates: Json | null
           operator: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           channel_code: string
           effective_at?: string
           id?: string
           merchant_id?: string | null
-          new_rates: Json
+          new_rates: NonNullable<Json>
           old_rates?: Json | null
           operator: string
         }
@@ -336,7 +343,7 @@ export type Database = {
           effective_at?: string
           id?: string
           merchant_id?: string | null
-          new_rates?: Json
+          new_rates?: NonNullable<Json>
           old_rates?: Json | null
           operator?: string
         }
@@ -362,6 +369,7 @@ export type Database = {
           settlement_days: number
           upstream_cost_rate: number
         }
+        ComputedFields: never
         Insert: {
           channel_code: string
           fixed_fee?: number
@@ -403,6 +411,7 @@ export type Database = {
           merchant_id: string | null
           pending_balance: number
         }
+        ComputedFields: never
         Insert: {
           available_balance?: number
           currency: string
@@ -429,9 +438,57 @@ export type Database = {
           },
         ]
       }
+      merchant_onboarding_workflows: {
+        Row: {
+          mapped_at: string
+          mapped_payload: NonNullable<Json>
+          merchant_id: string
+          missing_fields: string[]
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          rule_version: number
+          state: string
+          submitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          mapped_at?: string
+          mapped_payload?: NonNullable<Json>
+          merchant_id: string
+          missing_fields?: string[]
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          rule_version?: number
+          state?: string
+          submitted_at?: string
+        }
+        Update: {
+          mapped_at?: string
+          mapped_payload?: NonNullable<Json>
+          merchant_id?: string
+          missing_fields?: string[]
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          rule_version?: number
+          state?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_onboarding_workflows_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: true
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       merchants: {
         Row: {
-          application_documents: Json
+          application_documents: NonNullable<Json>
           application_owner_id: string | null
           br_number: string | null
           business_type: string
@@ -453,8 +510,9 @@ export type Database = {
           upstream_sub_mid: string | null
           website_or_pos_sn: string | null
         }
+        ComputedFields: never
         Insert: {
-          application_documents?: Json
+          application_documents?: NonNullable<Json>
           application_owner_id?: string | null
           br_number?: string | null
           business_type: string
@@ -477,7 +535,7 @@ export type Database = {
           website_or_pos_sn?: string | null
         }
         Update: {
-          application_documents?: Json
+          application_documents?: NonNullable<Json>
           application_owner_id?: string | null
           br_number?: string | null
           business_type?: string
@@ -498,6 +556,31 @@ export type Database = {
           uen_number?: string | null
           upstream_sub_mid?: string | null
           website_or_pos_sn?: string | null
+        }
+        Relationships: []
+      }
+      onboarding_rule_configs: {
+        Row: {
+          id: string
+          rules: NonNullable<Json>
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          rules: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          id?: string
+          rules?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
         }
         Relationships: []
       }
@@ -527,6 +610,7 @@ export type Database = {
           upstream_fee_amt: number
           upstream_order_no: string | null
         }
+        ComputedFields: never
         Insert: {
           agent_profit_amt: number
           channel_code: string
@@ -604,6 +688,7 @@ export type Database = {
           refund_no: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string | null
@@ -659,6 +744,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -687,6 +773,7 @@ export type Database = {
           target_payout_amt: number
           withdrawal_no: string
         }
+        ComputedFields: never
         Insert: {
           applied_fx_rate: number
           base_fx_rate: number
@@ -746,7 +833,7 @@ export type Database = {
         Args: { p_credential_id: string; p_nonce: string; p_version: number }
         Returns: boolean
       }
-      confirm_payouts: { Args: never; Returns: number }
+      confirm_payouts: { Args: Record<PropertyKey, never>; Returns: number }
       create_refund: {
         Args: {
           p_amount: number
@@ -824,6 +911,20 @@ export type Database = {
         }
         Returns: Json
       }
+      refresh_merchant_onboarding: {
+        Args: { p_merchant_id: string }
+        Returns: undefined
+      }
+      review_merchant_onboarding: {
+        Args: {
+          p_decision: string
+          p_merchant_code: string
+          p_merchant_id: string
+          p_note: string
+          p_rule_version: number
+        }
+        Returns: string
+      }
       sandbox_create_order: {
         Args: {
           p_amount: number
@@ -896,6 +997,10 @@ export type Database = {
         }
         Returns: string
       }
+      save_onboarding_rules: {
+        Args: { p_expected_version: number; p_rules: Json }
+        Returns: number
+      }
       save_platform_member: {
         Args: {
           p_active: boolean
@@ -905,7 +1010,7 @@ export type Database = {
         }
         Returns: string
       }
-      settle_t1: { Args: never; Returns: number }
+      settle_t1: { Args: Record<PropertyKey, never>; Returns: number }
       simulate_payment: {
         Args: {
           p_amount?: number
