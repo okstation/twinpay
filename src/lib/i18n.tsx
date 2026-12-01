@@ -61,7 +61,7 @@ const dict = {
   submittedAt: { "zh-Hans": "提交时间", en: "Submitted at" },
   registrationMaterials: { "zh-Hans": "注册资料", en: "Registration details" },
   merchantView: { "zh-Hans": "商户端", en: "SG merchant view" },
-  agentView: { "zh-Hans": "商户管理后端", en: "Agent console" },
+  agentView: { "zh-Hans": "商户管理后台", en: "Agent console" },
   simulate: { "zh-Hans": "闪电模拟收款 500 SGD", en: "Simulate 500 SGD" },
   overview: { "zh-Hans": "总览", en: "Overview" },
   transactions: { "zh-Hans": "分账账单", en: "Split statements" },
