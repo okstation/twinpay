@@ -35,8 +35,8 @@ export function MerchantDashboard() {
 
   return (
     <div className="space-y-7">
-      <div className="grid grid-cols-3 gap-5">
-        <BentoCard className="col-span-2 flex min-h-[300px] flex-col p-8">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <BentoCard className="flex min-h-[300px] lg:col-span-2 flex-col p-8">
           <div className="flex items-center justify-between gap-4">
             <p className="flex items-center gap-2 text-base font-medium text-foreground"><Wallet className="size-5 text-muted-foreground" />{en ? "Available balance" : "可提现余额"}</p>
             <div role="group" aria-label={en ? "Balance currency" : "余额币种"} className="flex items-center gap-1 rounded-full bg-muted/60 p-1">

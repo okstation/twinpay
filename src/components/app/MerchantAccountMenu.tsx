@@ -23,9 +23,9 @@ export function MerchantAccountMenu({ merchantName, uen }: { merchantName: strin
     await supabase.auth.signOut();
     await navigate({ to: "/login", replace: true });
   };
-  return (<DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" aria-label={c.menu} title={name} className="h-auto min-h-14 w-full justify-start gap-2 rounded-xl px-3 py-3 shadow-soft">
+  return (<DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" aria-label={c.menu} title={name} className="h-auto min-h-14 w-full justify-start gap-2 rounded-xl px-3 py-3 max-lg:justify-center max-lg:px-0 shadow-soft">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">{name.slice(0, 2).toUpperCase()}</span>
-            <span className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-medium">{name}</span><span className="block text-[10px] font-normal tabular-nums text-muted-foreground">UEN: {current?.uen_number ?? uen}</span></span><ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 text-left max-lg:hidden"><span className="block truncate text-xs font-medium">{name}</span><span className="block text-[10px] font-normal tabular-nums text-muted-foreground">UEN: {current?.uen_number ?? uen}</span></span><ChevronDown className="size-3.5 shrink-0 max-lg:hidden text-muted-foreground" />
           </Button></DropdownMenuTrigger><DropdownMenuContent align="start" side="right" sideOffset={12} className="w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl border-border bg-popover p-2 shadow-soft">
             <DropdownMenuLabel className="px-3 py-3"><p className="break-words text-sm">{name}</p><p className="mt-1 text-[11px] font-normal text-muted-foreground">UEN: {current?.uen_number ?? uen}</p>{!DEVELOPMENT_MODE && <><p className="mt-3 break-all text-xs font-normal">{account.data?.email ?? c.visitor}</p><p className="mt-1 flex items-center gap-1 text-[11px] font-normal text-success"><ShieldCheck className="size-3" />{account.data?.isPlatformAdmin ? c.platformOwner : owner ? c.owner : account.signedIn ? c.child : c.visitor}</p></>}</DropdownMenuLabel>
             <DropdownMenuSeparator />
