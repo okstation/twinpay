@@ -311,7 +311,7 @@ const dict = {
   received2: { "zh-Hans": "实收金额", en: "Received" },
   appliedAt: { "zh-Hans": "申请时间", en: "Requested" },
   wdProcessing: { "zh-Hans": "处理中", en: "Processing" },
-  wdSuccess: { "zh-Hans": "打款成功", en: "Paid" },
+  wdSuccess: { "zh-Hans": "已出款", en: "Paid out" },
   wdFailed: { "zh-Hans": "失败", en: "Failed" },
   kycInfo: { "zh-Hans": "企业 KYC 基本信息", en: "Company KYC" },
   edit: { "zh-Hans": "编辑", en: "Edit" },
