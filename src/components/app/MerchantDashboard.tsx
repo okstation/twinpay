@@ -120,7 +120,7 @@ export function MerchantDashboard() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <BentoCard className="p-8 lg:col-span-2" title={en ? `Volume by payment channel · 14 days (${currency})` : `各支付通道交易量 · 近 14 天（${currency}）`} action={<div className="flex flex-wrap justify-end gap-3 text-xs text-muted-foreground">{chCodes.map((ch) => <span key={ch} className="flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: colorOf(ch) }} />{ch}</span>)}</div>}>
           <p className="-mt-1 mb-2 text-xs text-subtle-foreground">{en ? "Paid orders only; orders with a refund request are excluded" : "仅统计已付款订单，已发起退款的订单不计入"}</p>
-          {(() => { const d = chIdx != null ? (chDays[chIdx] as Record<string, unknown> | undefined) : undefined; return <ChartDetailBar hint={en ? "Hover the chart to see daily details" : "将鼠标移到曲线上查看当日明细"} label={d?.label as string | undefined} items={d ? chCodes.map((ch) => ({ name: ch, color: colorOf(ch), value: Number(d[ch] ?? 0), unit: currency })) : []} />; })()}
+          {(() => { const d = chIdx != null ? (chDays[chIdx] as Record<string, unknown> | undefined) : undefined; return <ChartDetailBar hint={en ? "Hover the chart to see daily details" : "将鼠标移到曲线上查看当日明细"} label={d?.["label"] as string | undefined} items={d ? chCodes.map((ch) => ({ name: ch, color: colorOf(ch), value: Number(d[ch] ?? 0), unit: currency })) : []} />; })()}
           <div className="h-64 w-full" role="img" aria-label={en ? "Volume by payment channel" : "各支付通道交易量"}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chDays} {...chFocus} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>

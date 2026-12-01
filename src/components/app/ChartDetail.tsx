@@ -13,7 +13,7 @@ export function useChartFocus() {
 }
 
 /** Fixed detail strip shown above a chart so values never cover the curves. */
-export function ChartDetailBar({ label, items, hint }: { label?: string; items: Item[]; hint: string }) {
+export function ChartDetailBar({ label, items, hint }: { label?: string | undefined; items: Item[]; hint: string }) {
   return (
     <div aria-live="polite" className="mb-2 flex min-h-9 flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-muted/40 px-3 py-1.5 text-xs tabular-nums">
       {label ? (
