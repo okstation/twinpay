@@ -10,22 +10,32 @@ const L = {
   "zh-Hans": {
     todayGmv: "今日交易流水", monthGmv: "本月交易流水", orders: "累计成功笔数", avg: "平均客单价", profit: "平台总利润",
     feeProfit: "交易分润", fxProfit: "汇差收益", merchants: "商户概况", active: "在营商户", pending: "进件审核中", trading: "近 30 天有交易",
-    trend: "近 14 天流水与平台分润", gmv: "流水", earn: "分润", channels: "支付通道贡献", share: "流水占比", top: "商户贡献排行", count: "笔", none: "暂无数据",
+    trend: "近 14 天流水与平台分润", chTrend: "各支付通道交易量对比 · 近 14 天", basis: "仅统计已付款订单，已发起退款的订单不计入", gmv: "流水", earn: "分润", channels: "支付通道贡献", share: "流水占比", top: "商户贡献排行", count: "笔", none: "暂无数据",
   },
   en: {
     todayGmv: "Today's volume", monthGmv: "Month-to-date volume", orders: "Successful payments", avg: "Average ticket", profit: "Platform profit",
     feeProfit: "Fee spread", fxProfit: "FX spread", merchants: "Merchants", active: "Active", pending: "In review", trading: "Traded in 30 days",
-    trend: "Volume vs platform profit · 14 days", gmv: "Volume", earn: "Profit", channels: "Channel contribution", share: "Share", top: "Top merchants", count: "payments", none: "No data yet",
+    trend: "Volume vs platform profit · 14 days", chTrend: "Volume by payment channel · 14 days", basis: "Paid orders only; orders with a refund request are excluded", gmv: "Volume", earn: "Profit", channels: "Channel contribution", share: "Share", top: "Top merchants", count: "payments", none: "No data yet",
   },
 };
+
+const CHANNELS = [
+  { ch: "PayNow QR", color: "#2563EB" },
+  { ch: "Alipay+", color: "#06B6D4" },
+  { ch: "WeChat Pay", color: "#10B981" },
+  { ch: "云闪付", color: "#F43F5E" },
+  { ch: "Visa / Mastercard", color: "#8B5CF6" },
+];
+const colorOf = (ch: string) => CHANNELS.find((x) => x.ch === ch)?.color ?? "#94A3B8";
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function AgentBoard() {
   const { lang } = useI18n();
   const c = L[lang];
-  const { data } = useSuspenseQuery(agentOverviewQuery());
-  const orders = data.orders.filter((o) => o.tx_currency === "SGD");
+  const { data } = useSuspenseQuery({ ...agentOverviewQuery(), refetchInterval: 15000 });
+  const refunded = new Set(data.refundedOrderIds);
+  const orders = data.orders.filter((o) => o.tx_currency === "SGD" && !refunded.has(o.id));
   const now = new Date();
   const today = dayKey(now);
   const monthPrefix = today.slice(0, 7);
@@ -44,7 +54,13 @@ export function AgentBoard() {
     return { k, label: k.slice(5), gmv: sum(xs, (o) => o.tx_amount), earn: sum(xs, (o) => o.agent_profit_amt) };
   });
 
-  const channels = [...new Set(orders.map((o) => o.channel_code))].map((ch) => {
+  const channelCodes = [...new Set([...CHANNELS.map((x) => x.ch), ...orders.map((o) => o.channel_code)])];
+  const channelDays = days.map((d) => {
+    const row: Record<string, number | string> = { label: d.label };
+    for (const ch of channelCodes) row[ch] = sum(orders.filter((o) => byDay(o) === d.k && o.channel_code === ch), (o) => o.tx_amount);
+    return row;
+  });
+  const channels = channelCodes.map((ch) => {
     const xs = orders.filter((o) => o.channel_code === ch);
     return { ch, gmv: sum(xs, (o) => o.tx_amount), earn: sum(xs, (o) => o.agent_profit_amt), n: xs.length };
   }).sort((a, b) => b.gmv - a.gmv);
@@ -100,12 +116,26 @@ export function AgentBoard() {
         </div>
       </BentoCard>
 
+      <BentoCard title={c.chTrend} className="md:col-span-4" action={<div className="flex flex-wrap justify-end gap-3 text-xs text-muted-foreground">{channelCodes.map((ch) => <span key={ch} className="flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: colorOf(ch) }} />{ch}</span>)}</div>}>
+        <p className="-mt-1 mb-2 text-xs text-subtle-foreground">{c.basis}</p>
+        <div className="h-64 w-full" role="img" aria-label={c.chTrend}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={channelDays} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} minTickGap={32} />
+              <YAxis axisLine={false} tickLine={false} width={52} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} />
+              <Tooltip formatter={(v) => `${Number(v).toFixed(2)} SGD`} />
+              {channelCodes.map((ch) => <Line key={ch} name={ch} type="monotone" dataKey={ch} stroke={colorOf(ch)} strokeWidth={2} dot={false} activeDot={{ r: 4 }} animationDuration={600} />)}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </BentoCard>
+
       <BentoCard title={c.channels} className="md:col-span-2">
         {channels.length ? <ul className="space-y-3">
           {channels.map((x) => (
             <li key={x.ch} className="space-y-1">
               <div className="flex justify-between gap-2 text-sm"><span className="truncate font-medium text-foreground">{x.ch}</span><span className="shrink-0 tabular-nums text-muted-foreground">{x.gmv.toFixed(2)} · <span className="text-success">+{x.earn.toFixed(2)}</span></span></div>
-              <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${totalGmv ? (x.gmv / totalGmv) * 100 : 0}%` }} /></div>
+              <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full" style={{ background: colorOf(x.ch), width: `${totalGmv ? (x.gmv / totalGmv) * 100 : 0}%` }} /></div>
             </li>
           ))}
         </ul> : <p className="text-sm text-muted-foreground">{c.none}</p>}

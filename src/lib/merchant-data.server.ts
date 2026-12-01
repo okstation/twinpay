@@ -28,16 +28,18 @@ export async function loadMerchantDashboard(code: string) {
 }
 
 export async function loadAgentOverview() {
-  const [merchants, orders, withdrawals, fees, ledgers] = await Promise.all([
+  const [merchants, orders, withdrawals, fees, ledgers, refunds] = await Promise.all([
     supabaseAdmin.from("merchants").select("id, merchant_code, merchant_name, uen_number, contact_phone, business_type, kyc_status, upstream_sub_mid, created_at").is("application_owner_id", null).order("created_at", { ascending: false }).limit(200),
     supabaseAdmin.from("payment_orders").select("*").order("created_at", { ascending: false }).limit(1000),
     supabaseAdmin.from("withdrawal_orders").select("*").order("created_at", { ascending: false }).limit(1000),
     supabaseAdmin.from("merchant_fee_configs").select("*"),
     supabaseAdmin.from("merchant_ledgers").select("*"),
+    supabaseAdmin.from("refund_orders").select("payment_order_id, status").neq("status", "FAILED"),
   ]);
+  const refundedOrderIds = [...new Set(must(refunds).map(r => r.payment_order_id).filter((id): id is string => !!id))];
   const visibleMerchants = must(merchants);
   const ids = new Set(visibleMerchants.map(m => m.id));
-  return { merchants: visibleMerchants, orders: must(orders).filter(o => o.merchant_id && ids.has(o.merchant_id)), withdrawals: must(withdrawals).filter(w => w.merchant_id && ids.has(w.merchant_id)), fees: must(fees).filter(f => f.merchant_id && ids.has(f.merchant_id)), ledgers: must(ledgers).filter(l => l.merchant_id && ids.has(l.merchant_id)) };
+  return { merchants: visibleMerchants, orders: must(orders).filter(o => o.merchant_id && ids.has(o.merchant_id)), withdrawals: must(withdrawals).filter(w => w.merchant_id && ids.has(w.merchant_id)), fees: must(fees).filter(f => f.merchant_id && ids.has(f.merchant_id)), ledgers: must(ledgers).filter(l => l.merchant_id && ids.has(l.merchant_id)), refundedOrderIds };
 }
 
 export async function loadFeeChangeLogs(merchantId: string) {
