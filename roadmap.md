@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Add platform sidebar backend settings for upstream credentials, reserved callbacks, onboarding mapping and demonstrable communication logs; 20 navigation/permission tests passed, desktop save confirmation, IP removal, sample retry and overflow checks passed. Real upstream activation waits for provider documentation and server-held credentials.
 - [x] Remove standalone sidebar settings/API entries and retain the upper/lower divider; 1826×1275 desktop check opened API through the bottom company menu with no runtime errors, seven navigation tests passed.
 - [x] Move merchant company identity to sidebar header/footer, restore merchant information below the company heading, and add bottom settings while preserving access checks; desktop navigation/account menu and platform isolation verified, eight tests passed.
 - [x] Restore transaction table card corner clipping and visible, subtle column resize handles; 1826×1275 and 1440×900 desktop checks confirmed 230→300px drag, detail expansion/collapse, no runtime errors and three passing order tests.

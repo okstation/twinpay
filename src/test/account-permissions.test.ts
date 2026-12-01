@@ -24,5 +24,14 @@ describe("Account permissions", () => {
   it("rejects administrator management grants to platform children", () => {
     expect(memberSchema.safeParse({ merchantId: null, email: "staff@example.com", displayName: "Staff", permissions: ["admins"], active: true }).success).toBe(false);
   });
+  it("accepts an upstream settings grant for platform staff", () => {
+    expect(memberSchema.safeParse({ merchantId: null, email: "staff@example.com", displayName: "Staff", permissions: ["settings"], active: true }).success).toBe(true);
+  });
   it("keeps private settings out of the public demo", () => expect(canAccessPage(null, "merchant", "profile")).toBe(false));
+  it("restricts upstream backend settings to authorized platform users", () => {
+    expect(canAccessPage(null, "agent", "settings")).toBe(false);
+    expect(canAccessPage(child, "agent", "settings")).toBe(false);
+    expect(canAccessPage({ ...child, isPlatformAdmin: true }, "agent", "settings")).toBe(true);
+    expect(canAccessPage({ ...child, memberships: [{ merchant_id: null, permissions: ["settings"], active: true }] }, "agent", "settings")).toBe(true);
+  });
 });

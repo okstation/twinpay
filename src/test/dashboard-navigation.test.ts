@@ -19,4 +19,8 @@ describe("Separated merchant and platform navigation", () => {
   it.each(["profile", "bank", "api"])("keeps merchant %s out of the platform view", page => {
     expect(dashboardPage("agent", page)).toBe("board");
   });
+  it("keeps upstream backend settings only in the platform view", () => {
+    expect(dashboardPage("agent", "settings")).toBe("settings");
+    expect(dashboardPage("merchant", "settings")).toBe("overview");
+  });
 });

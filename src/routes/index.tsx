@@ -23,6 +23,7 @@ import { AgentView } from "@/components/app/AgentView";
 import { AgentBoard } from "@/components/app/AgentBoard";
 import { AgentMerchants } from "@/components/app/AgentMerchants";
 import { AgentSettlement } from "@/components/app/AgentSettlement";
+import { AgentSettings } from "@/components/app/AgentSettings";
 import { BankPage } from "@/components/app/ProfilePage";
 import { WelcomePage } from "@/components/app/WelcomePage";
 import { dashboardPage } from "@/lib/dashboard-navigation";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/")({
     ({
       ...(search["demo"] === true || search["demo"] === "true" ? { demo: true } : {}),
       ...(search["view"] === "agent" ? { view: "agent" as const } : {}),
-      ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "bank", "outlets", "refunds", "api", "merchants", "settlement", "board", "members", "admins"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
+      ...(typeof search["page"] === "string" && ["transactions", "payouts", "profile", "bank", "outlets", "refunds", "api", "merchants", "settlement", "board", "members", "admins", "settings"].includes(search["page"]) ? { page: search["page"] as MerchantPage } : {}),
       ...(typeof search["q"] === "string" ? { q: search["q"] } : {}),
       ...(typeof search["channel"] === "string" ? { channel: search["channel"] } : {}),
       ...(typeof search["terminal"] === "string" ? { terminal: search["terminal"] } : {}),
@@ -100,9 +101,9 @@ function Dashboard() {
         <SideNav view={view} page={page as MerchantPage} merchantName={merchantData.merchant.merchant_name} uen={merchantData.merchant.uen_number ?? "—"} />
         <main className="mx-auto min-w-0 max-w-[1280px] flex-1 px-5 pb-32 pt-8 lg:px-8">
           <h1 className="mb-7 text-2xl font-semibold text-foreground">
-            {page === "admins" ? c.admins : page === "bank" ? t("navBank") : page === "profile" ? c.information : view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
+            {page === "admins" ? c.admins : page === "bank" ? t("navBank") : page === "profile" ? c.information : view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : page === "settings" ? "backendSettings" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
           </h1>
-          {!allowed ? <AccountAccessNotice {...(account.isError ? { retry: () => void account.refetch() } : {})} /> : page === "admins" ? <AccountSettings platform /> : view === "agent" ? (page === "board" ? <AgentBoard /> : page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "bank" ? <BankPage /> : page === "profile" ? <AccountInformation /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <><p className="mb-4 border-l-2 border-warning pl-3 text-sm text-muted-foreground">{c.demoApi}</p><ApiKeysPage /></> : <MerchantDashboard />}
+          {!allowed ? <AccountAccessNotice {...(account.isError ? { retry: () => void account.refetch() } : {})} /> : page === "admins" ? <AccountSettings platform /> : view === "agent" ? (page === "board" ? <AgentBoard /> : page === "merchants" ? <AgentMerchants /> : page === "settlement" ? <AgentSettlement /> : page === "settings" ? <AgentSettings /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "bank" ? <BankPage /> : page === "profile" ? <AccountInformation /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <><p className="mb-4 border-l-2 border-warning pl-3 text-sm text-muted-foreground">{c.demoApi}</p><ApiKeysPage /></> : <MerchantDashboard />}
         </main>
       </div>
       <Dock

@@ -1,7 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useId } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { ArrowLeftRight, BarChart3, Building2, Landmark, LayoutGrid, Receipt, RotateCcw, ShieldCheck, Store, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Building2, Landmark, LayoutGrid, Receipt, RotateCcw, Settings2, ShieldCheck, Store, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccountAccess } from "@/lib/account-queries";
 import { canAccessPage } from "@/lib/account-permissions";
@@ -12,7 +12,7 @@ import { MerchantAccountMenu } from "@/components/app/MerchantAccountMenu";
 import { DEVELOPMENT_MODE } from "@/lib/development-mode";
 
 export type View = "merchant" | "agent";
-export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board" | "members" | "admins";
+export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board" | "members" | "admins" | "settings";
 
 const route = getRouteApi("/");
 
@@ -31,6 +31,7 @@ const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]
     { key: "profit", icon: LayoutGrid, page: "overview" },
     { key: "merchantsPricing", icon: Building2, page: "merchants" },
     { key: "settlement", icon: Landmark, page: "settlement" },
+    { key: "backendSettings", icon: Settings2, page: "settings" },
     { key: "administratorSettings", icon: ShieldCheck, page: "admins" },
   ],
 };
@@ -43,7 +44,7 @@ const groups: Record<View, { label: TKey; pages: MerchantPage[] }[]> = {
   agent: [
     { label: "navAnalyticsGroup", pages: ["board", "overview"] },
     { label: "navSettlementGroup", pages: ["merchants", "settlement"] },
-    { label: "navAdminGroup", pages: ["admins"] },
+    { label: "navAdminGroup", pages: ["settings", "admins"] },
   ],
 };
 

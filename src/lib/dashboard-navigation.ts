@@ -4,6 +4,7 @@ export function dashboardPage(view: "merchant" | "agent", page: string) {
   if (DEVELOPMENT_MODE) page = developmentPage(view, page);
   if (page === "members") return "overview";
   if (view === "agent" && ["profile", "bank", "api"].includes(page)) return "board";
+  if (view === "merchant" && page === "settings") return "overview";
   return page;
 }
 
