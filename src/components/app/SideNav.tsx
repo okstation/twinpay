@@ -1,7 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useId } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { ArrowLeftRight, BarChart3, Building2, Landmark, LayoutGrid, Receipt, RotateCcw, Settings2, ShieldCheck, Store, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, MonitorSmartphone, Building2, Landmark, LayoutGrid, Receipt, RotateCcw, Settings2, ShieldCheck, Store, Workflow, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccountAccess } from "@/lib/account-queries";
 import { canAccessPage } from "@/lib/account-permissions";
@@ -13,7 +13,7 @@ import { DEVELOPMENT_MODE } from "@/lib/development-mode";
 import { onboardingCopy } from "@/lib/onboarding";
 
 export type View = "merchant" | "agent";
-export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board" | "members" | "admins" | "settings" | "onboarding";
+export type MerchantPage = "overview" | "transactions" | "payouts" | "profile" | "bank" | "outlets" | "refunds" | "api" | "merchants" | "settlement" | "board" | "members" | "admins" | "settings" | "onboarding" | "cashier";
 
 const route = getRouteApi("/");
 
@@ -33,6 +33,7 @@ const items: Record<View, { key: TKey; icon: LucideIcon; page?: MerchantPage }[]
     { key: "merchantsPricing", icon: Building2, page: "merchants" },
     { key: "kyc", icon: Workflow, page: "onboarding" },
     { key: "settlement", icon: Landmark, page: "settlement" },
+    { key: "cashier", icon: MonitorSmartphone, page: "cashier" },
     { key: "backendSettings", icon: Settings2, page: "settings" },
     { key: "administratorSettings", icon: ShieldCheck, page: "admins" },
   ],
@@ -46,7 +47,7 @@ const groups: Record<View, { label: TKey; pages: MerchantPage[] }[]> = {
   agent: [
     { label: "navAnalyticsGroup", pages: ["board", "overview"] },
     { label: "navSettlementGroup", pages: ["merchants", "onboarding", "settlement"] },
-    { label: "navAdminGroup", pages: ["settings", "admins"] },
+    { label: "navAdminGroup", pages: ["cashier", "settings", "admins"] },
   ],
 };
 
