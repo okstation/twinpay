@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { ArrowUpRight, ArrowRight, ShieldCheck, Wallet, Clock3, LockKeyhole, CircleCheck, Receipt, RotateCcw } from "lucide-react";
-import { Line, LineChart, ResponsiveContainer } from "recharts";
+import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
+import { CHANNELS, colorOf, dayKey } from "./channel-colors";
 import { merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -18,8 +19,8 @@ export function MerchantDashboard() {
   const { t, lang } = useI18n();
   const en = lang === "en";
   const navigate = route.useNavigate();
-  const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
-  const { data: refunds } = useSuspenseQuery(merchantRefundsQuery(CURRENT_MERCHANT_CODE));
+  const { data } = useSuspenseQuery({ ...merchantDashboardQuery(CURRENT_MERCHANT_CODE), refetchInterval: 15000 });
+  const { data: refunds } = useSuspenseQuery({ ...merchantRefundsQuery(CURRENT_MERCHANT_CODE), refetchInterval: 15000 });
   const [currency, setCurrency] = useState("SGD");
   const [fxOpen, setFxOpen] = useState(false);
   const ledger = data.ledgers.find((l) => l.currency === currency);
@@ -36,6 +37,23 @@ export function MerchantDashboard() {
   const paidAmount = paid.reduce((n, o) => n + o.tx_amount, 0);
   const activeRefunds = refunds.filter((r) => r.currency === currency && r.status !== "FAILED");
   const refundAmount = activeRefunds.reduce((n, r) => n + r.refund_amount, 0);
+  // Same basis as the platform board: paid orders only, any order with a non-failed refund request excluded.
+  const refundedIds = new Set(refunds.filter((r) => r.status !== "FAILED").map((r) => r.payment_order_id));
+  const chOrders = paid.filter((o) => !refundedIds.has(o.id));
+  const now = new Date();
+  const chCodes = [...new Set([...CHANNELS.map((x) => x.ch), ...chOrders.map((o) => o.channel_code)])];
+  const chDays = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(now); d.setDate(d.getDate() - (13 - i));
+    const k = dayKey(d);
+    const row: Record<string, number | string> = { label: k.slice(5) };
+    for (const ch of chCodes) row[ch] = chOrders.filter((o) => o.channel_code === ch && o.created_at && dayKey(new Date(o.created_at)) === k).reduce((n, o) => n + o.tx_amount, 0);
+    return row;
+  });
+  const chTotal = chOrders.reduce((n, o) => n + o.tx_amount, 0);
+  const chStats = chCodes.map((ch) => {
+    const xs = chOrders.filter((o) => o.channel_code === ch);
+    return { ch, gmv: xs.reduce((n, o) => n + o.tx_amount, 0), net: xs.reduce((n, o) => n + o.merchant_net_amt, 0), n: xs.length };
+  }).sort((a, b) => b.gmv - a.gmv);
   const trend = [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-14).map(([day, amount]) => ({ day, amount }));
 
   return (
@@ -95,6 +113,34 @@ export function MerchantDashboard() {
         <span>ACRA UEN: <span className="tabular-nums">{data.merchant.uen_number ?? "—"}</span></span>
         <span>{en ? "Default clearing bank" : "默认清算行"}: <span className="tabular-nums">{bank.bank_name ?? "—"} {bank.account_no ?? ""}</span></span>
       </section>
+
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <BentoCard className="p-8 lg:col-span-2" title={en ? `Volume by payment channel · 14 days (${currency})` : `各支付通道交易量 · 近 14 天（${currency}）`} action={<div className="flex flex-wrap justify-end gap-3 text-xs text-muted-foreground">{chCodes.map((ch) => <span key={ch} className="flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: colorOf(ch) }} />{ch}</span>)}</div>}>
+          <p className="-mt-1 mb-2 text-xs text-subtle-foreground">{en ? "Paid orders only; orders with a refund request are excluded" : "仅统计已付款订单，已发起退款的订单不计入"}</p>
+          <div className="h-64 w-full" role="img" aria-label={en ? "Volume by payment channel" : "各支付通道交易量"}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chDays} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} minTickGap={32} />
+                <YAxis axisLine={false} tickLine={false} width={52} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} />
+                <Tooltip formatter={(v) => `${Number(v).toFixed(2)} ${currency}`} />
+                {chCodes.map((ch) => <Line key={ch} name={ch} type="monotone" dataKey={ch} stroke={colorOf(ch)} strokeWidth={2} dot={false} activeDot={{ r: 4 }} animationDuration={600} />)}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </BentoCard>
+        <BentoCard className="p-8" title={en ? "Channel contribution" : "支付通道贡献"}>
+          <ul className="space-y-4 tabular-nums">
+            {chStats.map((x) => (
+              <li key={x.ch}>
+                <div className="flex items-baseline justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-2 font-medium text-foreground"><span className="size-2 shrink-0 rounded-full" style={{ background: colorOf(x.ch) }} /><span className="truncate">{x.ch}</span></span><span className="shrink-0 text-foreground">{x.gmv.toFixed(2)} <span className="text-xs text-subtle-foreground">{currency}</span></span></div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${chTotal ? (x.gmv / chTotal) * 100 : 0}%`, background: colorOf(x.ch) }} /></div>
+                <div className="mt-1 flex justify-between text-[11px] text-subtle-foreground"><span>{x.n} {en ? "payments" : "笔"} · {chTotal ? ((x.gmv / chTotal) * 100).toFixed(1) : "0.0"}%</span><span>{en ? "Net" : "实收"} {x.net.toFixed(2)}</span></div>
+              </li>
+            ))}
+          </ul>
+        </BentoCard>
+      </div>
 
       <BentoCard className="p-8" title={en ? "Latest transactions" : "最新交易"} action={<Button variant="ghost" size="sm" className="rounded-full text-muted-foreground" onClick={() => navigate({ search: { page: "transactions" } })}>{t("viewAll")}<ArrowRight className="size-3.5" /></Button>}>
         <div className="overflow-x-auto">

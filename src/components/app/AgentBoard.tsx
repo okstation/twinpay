@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { CHANNELS, colorOf, dayKey } from "./channel-colors";
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { agentOverviewQuery } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
@@ -18,17 +19,6 @@ const L = {
     trend: "Volume vs platform profit · 14 days", chTrend: "Volume by payment channel · 14 days", basis: "Paid orders only; orders with a refund request are excluded", gmv: "Volume", earn: "Profit", channels: "Channel contribution", share: "Share", top: "Top merchants", count: "payments", none: "No data yet",
   },
 };
-
-const CHANNELS = [
-  { ch: "PayNow QR", color: "#2563EB" },
-  { ch: "Alipay+", color: "#06B6D4" },
-  { ch: "WeChat Pay", color: "#10B981" },
-  { ch: "云闪付", color: "#F43F5E" },
-  { ch: "Visa / Mastercard", color: "#8B5CF6" },
-];
-const colorOf = (ch: string) => CHANNELS.find((x) => x.ch === ch)?.color ?? "#94A3B8";
-
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function AgentBoard() {
   const { lang } = useI18n();
