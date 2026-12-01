@@ -1,0 +1,6 @@
+// Synthetic RSA fixture: public key and signature only; no private material.
+export const callbackSample = {
+  "rawBody": "{\n  \"event\": \"payment.succeeded\",\n  \"event_id\": \"evt_demo_callback_001\",\n  \"merchant_code\": \"SG88001\",\n  \"data\": {\n    \"order_no\": \"TP-DEMO-001\",\n    \"amount\": \"500.00\",\n    \"currency\": \"SGD\",\n    \"status\": \"SUCCEEDED\"\n  }\n}",
+  "signature": "dM0ZAQCwigUCU/FYplObSA5K3vGyrowZUs2KBcdCf+Uk6UjpAhHbSYpVRd8mC6y9y900lNDFF9z0bqY33GICnP8d8haMhDmWdhK72U0P1z65OcSDIUKxEe9nnsVgbdqY4CfKmIkyzZ4DXo4wGHDg+FaC5Vc5Cngd4/ut/9PUMYLbXQiI5AuVOABT/Fbq/n1n6Afd7+C3Yk3ZIcW/rwewl2bs0Atgxedq4ePgPvLGC5dqH0xwVO1YYVSrJO2Qaeo6GBkrrOeJ+Vufw8A87AsnaD6lr0zGaeELB68330qjLvyPHLyfsMzY3D/govyvfCpUxJj1tPoc8AQl9fz5XTh/Hg==",
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2Wu2aohtl/1D6e99D/Tv\n5vie7aY35XpdzI+R8ihdWDYuivEeBBQPOyT+V37K2+M2BbV0F2veCy+sUa6QsgM7\nQjfiiwF8XXWqQBXNA/s9FZ0rXiZMl/flm4fh194N2tjaIw6sSjyjh7WbtgcvL5mW\nZu7knY31WmcH8WpDF8cs/l4Zx65umQVbWwBCq5GKZ/nTCNJul8zSYuHhnqr4T3q8\nnv9fKbuqIXEaahp9IWyDAC2TJTgVMPZFggdsrJQ06imLarEhSaN1UxkWFybZt5v1\nGEUlqJ+V/92OsQVGUg4F4jpSrp9HZ1Drdqeo8HUc7WVS/3KNSt3irYXLUi5CmPfG\nEwIDAQAB\n-----END PUBLIC KEY-----\n"
+};

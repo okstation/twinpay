@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { UpstreamCallbackInspector } from "./UpstreamCallbackInspector";
 
 type Environment = "sandbox" | "live";
 type LogStatus = "success" | "failed" | "retrying";
@@ -204,6 +205,8 @@ export function AgentSettings() {
           <p className="mt-4 text-xs leading-5 text-muted-foreground">{c.callbackNote}</p>
         </BentoCard>
       </div>
+
+      <UpstreamCallbackInspector />
 
       <BentoCard title={c.allowlist} action={<ShieldCheck className="size-4 text-muted-foreground" />}>
         <p className="mb-4 text-sm text-muted-foreground">{c.allowlistNote}</p>
