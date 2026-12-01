@@ -24,7 +24,7 @@ export function Dock({ view, onView, onSimulate, simulating, onSignOut }: { view
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem_+_env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
        <div className="pointer-events-auto flex max-w-full items-center gap-0.5 rounded-full bg-dock/90 p-1.5 text-dock-foreground shadow-dock ring-1 ring-dock-foreground/15 backdrop-blur-xl">
         {tab("merchant", "🏪", lang === "en" ? "Singapore merchant" : "\n商户管理后台\u00a0")}
-        {tab("agent", "🛡️", lang === "en" ? "Agent console" : "\nTwinPya管理后台\u00a0")}
+        {tab("agent", "🛡️", lang === "en" ? "Agent console" : "\nTwinPay管理后台\u00a0")}
         <span className="mx-1 h-6 w-px bg-dock-foreground/15" />
         <Button variant="ghost"
           onClick={onSimulate}
