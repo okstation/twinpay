@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
@@ -14,7 +15,7 @@ const L = {
   "zh-Hans": {
     sub: "为商户自建销售系统 / 网上商城对接平台收单接口提供凭证、回调与安全配置。",
     live: "生产环境", sandbox: "沙箱联调", docs: "API 文档",
-    cred: "API 凭证", appId: "App ID（商户应用标识）", secret: "API Secret Key（通信签名密钥）", gateway: "API 网关地址", sign: "签名算法",
+    apiTab: "API 凭证", webhookTab: "Webhook 回调", cred: "API 凭证", appId: "App ID（商户应用标识）", secret: "API Secret Key（通信签名密钥）", gateway: "API 网关地址", sign: "签名算法",
     regen: "重新生成", regenTitle: "确认重新生成密钥？", regenDesc: "旧密钥将立即失效，商户销售系统需同步更新配置，否则在线收款请求会被拒绝。", cancel: "取消", confirm: "确认重新生成", typeReset: "请输入 RESET 以确认：", ipDelTitle: "确认移除该 IP？", ipDelDesc: "移除后，来自该服务器的收款与退款请求将被拒绝。", ipDel: "确认移除", hookTitle: "确认修改回调地址？", hookDesc: "保存后，支付与退款通知将推送到新地址，请确认服务器已就绪。", hookOk: "确认保存", noChange: "回调地址没有变化", liveWarn: "当前为生产环境，操作会立即影响线上收款。", regenDone: "新密钥已生成，请更新销售系统配置",
     hooks: "Webhook 回调配置", payUrl: "支付结果通知地址", refundUrl: "退款结果通知地址", whsec: "Webhook 验签密钥", save: "保存", saved: "回调地址已保存", ping: "发送测试", needHttps: "地址须以 https:// 开头", pingOk: "测试通知已发出，商户服务器返回 200 OK",
     ip: "服务器 IP 白名单", ipHint: "仅白名单内的出网 IPv4 地址可调用收款与退款接口。", addIp: "添加", badIp: "请输入有效的 IPv4 地址", dupIp: "该 IP 已存在",
@@ -25,7 +26,7 @@ const L = {
   en: {
     sub: "Credentials, callbacks and security settings for connecting your POS or online store to our acquiring API.",
     live: "Live", sandbox: "Sandbox", docs: "API docs",
-    cred: "API credentials", appId: "App ID", secret: "API secret key", gateway: "API gateway", sign: "Signature",
+    apiTab: "API credentials", webhookTab: "Webhooks", cred: "API credentials", appId: "App ID", secret: "API secret key", gateway: "API gateway", sign: "Signature",
     regen: "Regenerate", regenTitle: "Regenerate secret key?", regenDesc: "The old key stops working immediately. Update your sales system or live payment requests will be rejected.", cancel: "Cancel", confirm: "Regenerate", typeReset: "Type RESET to confirm:", ipDelTitle: "Remove this IP?", ipDelDesc: "Payment and refund requests from this server will be rejected.", ipDel: "Remove", hookTitle: "Change webhook URLs?", hookDesc: "Notifications will go to the new URLs. Make sure your server is ready.", hookOk: "Save", noChange: "Webhook URLs unchanged", liveWarn: "Live environment — this affects real payments immediately.", regenDone: "New key generated — update your sales system",
     hooks: "Webhooks", payUrl: "Payment notify URL", refundUrl: "Refund notify URL", whsec: "Webhook signing secret", save: "Save", saved: "Webhook URLs saved", ping: "Send test", needHttps: "URL must start with https://", pingOk: "Test sent — merchant server replied 200 OK",
     ip: "Server IP allowlist", ipHint: "Only allowlisted outbound IPv4 addresses can call payment and refund APIs.", addIp: "Add", badIp: "Enter a valid IPv4 address", dupIp: "IP already added",
@@ -114,7 +115,14 @@ export function ApiKeysPage() {
       </div>
       {env === "sandbox" && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">{c.sandboxNote}</div>}
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <Tabs defaultValue="credentials" className="space-y-5">
+        <div className="border-b border-border pb-4">
+          <TabsList aria-label={lang === "en" ? "Developer center" : "开发者中心"} className="h-11 gap-1 rounded-full border border-border bg-muted p-1">
+            <TabsTrigger value="credentials" className="h-9 gap-2 rounded-full px-5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"><KeyRound className="size-4" />{c.apiTab}</TabsTrigger>
+            <TabsTrigger value="webhooks" className="h-9 gap-2 rounded-full px-5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"><Webhook className="size-4" />{c.webhookTab}</TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="credentials" className="space-y-5">
         <BentoCard className="min-w-0" title={c.cred} action={<KeyRound className="size-4 text-muted-foreground" />}>
           <div className="space-y-4">
             <div><p className="mb-1.5 text-xs text-muted-foreground">{c.appId}</p>
@@ -132,7 +140,22 @@ export function ApiKeysPage() {
             <Button variant="outline" size="sm" className="text-rose-600 hover:text-rose-700" onClick={() => { setResetTyped(""); setConfirmOpen(true); }}><RefreshCw className="size-4" />{c.regen}</Button>
           </div>
         </BentoCard>
-
+      <BentoCard title={c.ip} action={<ShieldCheck className="size-4 text-muted-foreground" />}>
+        <p className="mb-3 text-xs text-muted-foreground">{c.ipHint}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {ips.map((ip) => (
+            <span key={ip} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted py-1 pl-3 pr-1.5 font-mono text-xs">
+              {ip}<button aria-label={`remove ${ip}`} onClick={() => setIpToRemove(ip)} className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="size-3" /></button>
+            </span>
+          ))}
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addIp(); }}>
+            <Input aria-label={c.ip} placeholder="203.0.113.10" className="h-8 w-40 font-mono text-xs" value={ipInput} onChange={(e) => setIpInput(e.target.value)} />
+            <Button type="submit" size="sm" variant="outline"><Plus className="size-4" />{c.addIp}</Button>
+          </form>
+        </div>
+      </BentoCard>
+        </TabsContent>
+        <TabsContent value="webhooks" className="space-y-5">
         <BentoCard className="min-w-0" title={c.hooks} action={<Webhook className="size-4 text-muted-foreground" />}>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (![urls.pay, urls.refund].every((u) => u.startsWith("https://"))) { toast.error(c.needHttps); return; } if (urls.pay === savedUrls.pay && urls.refund === savedUrls.refund) { toast.info(c.noChange); return; } setHookConfirm(true); }}>
             {(["pay", "refund"] as const).map((k) => (
@@ -149,23 +172,6 @@ export function ApiKeysPage() {
             <Button type="submit" size="sm">{c.save}</Button>
           </form>
         </BentoCard>
-      </div>
-
-      <BentoCard title={c.ip} action={<ShieldCheck className="size-4 text-muted-foreground" />}>
-        <p className="mb-3 text-xs text-muted-foreground">{c.ipHint}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          {ips.map((ip) => (
-            <span key={ip} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted py-1 pl-3 pr-1.5 font-mono text-xs">
-              {ip}<button aria-label={`remove ${ip}`} onClick={() => setIpToRemove(ip)} className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="size-3" /></button>
-            </span>
-          ))}
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addIp(); }}>
-            <Input aria-label={c.ip} placeholder="203.0.113.10" className="h-8 w-40 font-mono text-xs" value={ipInput} onChange={(e) => setIpInput(e.target.value)} />
-            <Button type="submit" size="sm" variant="outline"><Plus className="size-4" />{c.addIp}</Button>
-          </form>
-        </div>
-      </BentoCard>
-
       <BentoCard title={c.logs}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -188,6 +194,8 @@ export function ApiKeysPage() {
           </table>
         </div>
       </BentoCard>
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
