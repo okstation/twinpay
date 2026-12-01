@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { ArrowUpRight, ArrowRight, ShieldCheck, Wallet, Clock3, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, ArrowRight, ShieldCheck, Wallet, Clock3, LockKeyhole, CircleCheck, Receipt, RotateCcw } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer } from "recharts";
-import { merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ export function MerchantDashboard() {
   const en = lang === "en";
   const navigate = route.useNavigate();
   const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const { data: refunds } = useSuspenseQuery(merchantRefundsQuery(CURRENT_MERCHANT_CODE));
   const [currency, setCurrency] = useState("SGD");
   const [fxOpen, setFxOpen] = useState(false);
   const ledger = data.ledgers.find((l) => l.currency === currency);
@@ -31,6 +32,10 @@ export function MerchantDashboard() {
     const day = o.created_at.slice(0, 10);
     daily.set(day, (daily.get(day) ?? 0) + o.tx_amount);
   }
+  const paid = data.orders.filter((o) => o.tx_currency === currency);
+  const paidAmount = paid.reduce((n, o) => n + o.tx_amount, 0);
+  const activeRefunds = refunds.filter((r) => r.currency === currency && r.status !== "FAILED");
+  const refundAmount = activeRefunds.reduce((n, r) => n + r.refund_amount, 0);
   const trend = [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-14).map(([day, amount]) => ({ day, amount }));
 
   return (
@@ -62,6 +67,28 @@ export function MerchantDashboard() {
           <div className="border-t border-border pt-6"><p className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground"><LockKeyhole className="size-4 text-muted-foreground" />{en ? "Frozen for withdrawal" : "提现冻结中"}</p><Money value={ledger?.frozen_balance ?? 0} currency={currency} size="md" /></div>
         </BentoCard>
       </div>
+
+
+      <section aria-label={en ? "Account payment summary" : "当前账户交易概况"} className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <BentoCard className="p-7">
+          <p className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground"><CircleCheck className="size-4 text-muted-foreground" />{en ? "Successful payment amount" : "支付成功金额"}</p>
+          <Money value={paidAmount} currency={currency} size="md" />
+        </BentoCard>
+        <BentoCard className="p-7">
+          <p className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground"><Receipt className="size-4 text-muted-foreground" />{en ? "Successful payments" : "支付成功笔数"}</p>
+          <p className="text-2xl font-bold tabular-nums text-foreground">{paid.length.toLocaleString("en-US")} <span className="text-sm font-medium text-muted-foreground">{en ? "payments" : "笔"}</span></p>
+        </BentoCard>
+        <BentoCard className="p-7">
+          <p className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground"><RotateCcw className="size-4 text-muted-foreground" />{en ? "Refunds & disputes" : "退款与客诉"}</p>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 tabular-nums">
+            <div><dt className="text-xs text-muted-foreground">{en ? "Refund count" : "退款笔数"}</dt><dd className="mt-1 text-lg font-semibold text-foreground">{activeRefunds.length}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">{en ? "Refund amount" : "退款金额"}</dt><dd className="mt-1 text-lg font-semibold text-foreground">{refundAmount.toFixed(2)} <span className="text-xs font-normal text-subtle-foreground">{currency}</span></dd></div>
+            <div className="border-t border-border pt-4"><dt className="text-xs text-muted-foreground">{en ? "Dispute count" : "客诉笔数"}</dt><dd className="mt-1 text-lg font-semibold text-foreground">0</dd></div>
+            <div className="border-t border-border pt-4"><dt className="text-xs text-muted-foreground">{en ? "Dispute amount" : "客诉金额"}</dt><dd className="mt-1 text-lg font-semibold text-foreground">0.00 <span className="text-xs font-normal text-subtle-foreground">{currency}</span></dd></div>
+          </dl>
+          <p className="mt-4 text-[11px] text-subtle-foreground">{en ? "Refunds include processing; failed refunds excluded. Disputes await upstream data." : "退款含处理中，不含失败；客诉数据待上游接入"}</p>
+        </BentoCard>
+      </section>
 
       <section aria-label={en ? "Merchant summary" : "商户速览"} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm text-muted-foreground">
         <span className="font-medium text-foreground">{data.merchant.merchant_name}</span>
