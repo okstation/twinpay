@@ -10,7 +10,8 @@ import { Money } from "./Money";
 import { currencyTotals } from "@/lib/agent-financials";
 
 export function AgentSettlement() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const zh = lang === "zh-Hans";
   const { data } = useSuspenseQuery(agentOverviewQuery());
   const qc = useQueryClient();
   const names = new Map(data.merchants.map((m) => [m.id, m.merchant_name]));
@@ -62,6 +63,28 @@ export function AgentSettlement() {
         <Button size="lg" className="mt-6" onClick={() => payout.mutate()} disabled={!processing.length || payout.isPending}>
           {payout.isPending && <Loader2 className="animate-spin" />}{processing.length ? t("runPayout") : t("nothing")}
         </Button>
+      </BentoCard>
+      <BentoCard title={zh ? "商户提现申请" : "Merchant withdrawal requests"} className="md:col-span-2">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm tabular-nums">
+            <thead><tr className="text-left text-xs text-muted-foreground">
+              {(zh ? ["申请时间", "提现单号", "商户", "扣款金额", "到账金额", "状态"] : ["Requested", "Withdrawal no.", "Merchant", "Debited", "Payout", "Status"]).map(h => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-border">
+              {data.withdrawals.map(w => (
+                <tr key={w.id}>
+                  <td className="py-3 pr-4 text-muted-foreground">{w.created_at ? new Date(w.created_at).toLocaleString(zh ? "zh-CN" : "en-SG", { hour12: false }) : "—"}</td>
+                  <td className="py-3 pr-4 font-medium text-foreground">{w.withdrawal_no}</td>
+                  <td className="py-3 pr-4">{names.get(w.merchant_id ?? "") ?? "—"}</td>
+                  <td className="py-3 pr-4">{w.source_amount.toFixed(2)} {w.source_currency}</td>
+                  <td className="py-3 pr-4 font-semibold text-foreground">{w.target_payout_amt.toFixed(2)} {w.target_currency}</td>
+                  <td className="py-3"><span className={w.status === "SUCCESS" ? "rounded-full bg-success/10 px-2.5 py-1 text-xs text-success" : w.status === "PROCESSING" ? "rounded-full bg-warning/10 px-2.5 py-1 text-xs text-warning" : "rounded-full bg-destructive/10 px-2.5 py-1 text-xs text-destructive"}>{w.status === "SUCCESS" ? (zh ? "已出款" : "Paid out") : w.status === "PROCESSING" ? (zh ? "处理中" : "Processing") : (zh ? "失败" : "Failed")}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!data.withdrawals.length && <p className="py-8 text-center text-sm text-muted-foreground">{t("nothing")}</p>}
+        </div>
       </BentoCard>
     </div>
   );
