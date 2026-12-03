@@ -64,6 +64,6 @@ use the editor.
 - Initial portal intake uses an authenticated SECURITY DEFINER RPC with verified email, owner locking and idempotent return; preserve private owner/admin read paths.
 - Password recovery accepts Cloud recovery links/codes, never local OTPs; keep its public reset page outside demo access.
 - Tablet install is manifest-only PWA (public/manifest.webmanifest + icons, no service worker) so previews never serve stale caches; phones remain unsupported.
-- Below 1024px (tablet portrait) SideNav collapses to an icon rail and Bento rows stack, keeping navigation order and access filtering unchanged.
+- <1024px: SideNav icon rail, Bento rows stack; nav order/filtering unchanged.
 - <768px: SideNav in a TopNav-opened Sheet, styles.css stacks grids/scrolls tables, FloatingPanel docks bottom; one nav keeps access filtering identical.
 - Follow src/lib/AGENTS.md for callback analysis boundaries; keep verification and AI advice separate to prevent unsafe writes.
