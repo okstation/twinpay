@@ -51,7 +51,9 @@ const groups: Record<View, { label: TKey; pages: MerchantPage[] }[]> = {
   ],
 };
 
-export function SideNav({ view, page, merchantName, uen }: { view: View; page: MerchantPage; merchantName: string; uen: string }) {
+export function SideNav({ view, page, merchantName, uen, mobile = false, onNavigate }: { view: View; page: MerchantPage; merchantName: string; uen: string; mobile?: boolean; onNavigate?: () => void }) {
+  // In the phone drawer every label stays visible, so tablet icon-rail classes are dropped.
+  const r = (cls: string) => (mobile ? cls.replace(/\s*max-lg:\S+/g, "") : cls);
   const highlightId = useId();
   const reduceMotion = useReducedMotion();
   const { t, lang } = useI18n();
@@ -61,13 +63,13 @@ export function SideNav({ view, page, merchantName, uen }: { view: View; page: M
   const name = current?.merchant_name ?? merchantName;
   const visibleItems = items[view].filter(item => DEVELOPMENT_MODE ? item.page !== "admins" : !account.signedIn || (!!account.data && canAccessPage(account.data, view, item.page === "bank" ? "payouts" : item.page ?? "overview"))).sort((a, b) => view === "merchant" ? merchantNavigation.findIndex(p => p === a.page) - merchantNavigation.findIndex(p => p === b.page) : 0);
   return (
-    <aside aria-label={t(view === "merchant" ? "merchantView" : "agentView")} className="sticky top-[88px] my-6 ml-4 flex h-[calc(100vh-7rem)] min-h-[540px] w-20 lg:ml-6 lg:w-64 shrink-0 flex-col rounded-2xl bg-card text-sidebar-foreground shadow-sidebar-panel">
+    <aside aria-label={t(view === "merchant" ? "merchantView" : "agentView")} className={mobile ? "flex h-full w-full flex-col bg-card text-sidebar-foreground" : "sticky top-[88px] my-6 ml-4 flex h-[calc(100vh-7rem)] min-h-[540px] w-20 shrink-0 flex-col rounded-2xl bg-card text-sidebar-foreground shadow-sidebar-panel max-md:hidden lg:ml-6 lg:w-64"}>
       <div className="flex min-h-0 flex-1 flex-col px-3 pt-6 lg:px-4">
-        <div className="flex min-h-12 shrink-0 items-start gap-2.5 px-4 max-lg:justify-center max-lg:px-0">
+        <div className={r("flex min-h-12 shrink-0 items-start gap-2.5 px-4 max-lg:justify-center max-lg:px-0")}>
           <span className="flex shrink-0 items-center justify-center text-muted-foreground">
             {view === "merchant" ? <Store className="size-5" /> : <ShieldCheck className="size-5" />}
           </span>
-          <p className="min-w-0 break-words text-base max-lg:sr-only font-semibold leading-6 text-foreground">{view === "merchant" ? name : t("agentView")}</p>
+          <p className={r("min-w-0 break-words text-base max-lg:sr-only font-semibold leading-6 text-foreground")}>{view === "merchant" ? name : t("agentView")}</p>
         </div>
          <LayoutGroup id={highlightId}>
          <div className="flex min-h-0 flex-1 flex-col">
@@ -84,15 +86,15 @@ export function SideNav({ view, page, merchantName, uen }: { view: View; page: M
             key={key}
             aria-current={active ? "page" : undefined}
             title={p === "onboarding" ? onboardingCopy[lang].title : t(key)}
-            onClick={() => p && navigate({ search: { ...(view === "agent" ? { view: "agent" as const } : { demo: true }), ...(p === "overview" ? {} : { page: p }) } })}
+            onClick={() => { onNavigate?.(); if (p) void navigate({ search: { ...(view === "agent" ? { view: "agent" as const } : { demo: true }), ...(p === "overview" ? {} : { page: p }) } }); }}
             className={cn(
-              "relative isolate flex h-auto min-h-12 w-full items-center justify-start gap-3 whitespace-normal rounded-2xl px-4 py-3 text-left max-lg:justify-center max-lg:px-0 text-base leading-6 transition-colors motion-reduce:transition-none",
+              r("relative isolate flex h-auto min-h-12 w-full items-center justify-start gap-3 whitespace-normal rounded-2xl px-4 py-3 text-left max-lg:justify-center max-lg:px-0 text-base leading-6 transition-colors motion-reduce:transition-none"),
                active ? "font-semibold text-sidebar-accent-foreground hover:bg-transparent hover:text-sidebar-accent-foreground" : "font-medium text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-primary",
             )}
           >
             {active && <motion.span aria-hidden="true" data-nav-highlight layoutId="active-menu" className="pointer-events-none absolute inset-0 -z-10 rounded-2xl bg-sidebar-accent shadow-sidebar-pill" transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 29, mass: 0.8 }} />}
             <Icon className="size-5 shrink-0" strokeWidth={1.75} />
-            <span className="min-w-0 flex-1 max-lg:sr-only">{p === "onboarding" ? onboardingCopy[lang].title : t(key)}</span>
+            <span className={r("min-w-0 flex-1 max-lg:sr-only")}>{p === "onboarding" ? onboardingCopy[lang].title : t(key)}</span>
           </Button>
           );
             })}
@@ -103,11 +105,11 @@ export function SideNav({ view, page, merchantName, uen }: { view: View; page: M
         {view === "merchant" && <div role="separator" aria-orientation="horizontal" className="mx-1 shrink-0 border-t border-border" />}
         </div>
         </LayoutGroup>
-         <div className="flex shrink-0 items-start gap-2 px-3 py-4 max-lg:hidden">
+         <div className={r("flex shrink-0 items-start gap-2 px-3 py-4 max-lg:hidden")}>
           <ArrowLeftRight aria-hidden="true" className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
           <p className="text-[11px] leading-5 text-muted-foreground">{t("infoFlow")}</p>
         </div>
-        {view === "merchant" && <div className="shrink-0 pb-4"><MerchantAccountMenu merchantName={name} uen={current?.uen_number ?? uen} /></div>}
+        {view === "merchant" && <div className="shrink-0 pb-4"><MerchantAccountMenu expanded={mobile} merchantName={name} uen={current?.uen_number ?? uen} /></div>}
       </div>
     </aside>
   );

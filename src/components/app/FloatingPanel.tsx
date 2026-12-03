@@ -24,13 +24,13 @@ export function FloatingPanel({ open, onOpenChange, title, subtitle, children, c
         <DialogPrimitive.Overlay
           className="fixed inset-0 z-50 bg-foreground/10 backdrop-blur-[2px] duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
         />
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-end p-6">
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center p-3 pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] md:items-center md:justify-end md:p-6">
           <DialogPrimitive.Content
             className={cn(
-              "pointer-events-auto flex max-h-[calc(100vh-5rem)] w-[min(26rem,calc(100vw-3rem))] flex-col overflow-hidden rounded-3xl border border-border/70 bg-card",
+              "pointer-events-auto flex max-h-[85vh] w-full md:max-h-[calc(100vh-5rem)] md:w-[min(26rem,calc(100vw-3rem))] flex-col overflow-hidden rounded-3xl border border-border/70 bg-card",
               "shadow-[0_24px_60px_-20px_oklch(0_0_0/28%),0_0_0_1px_oklch(0_0_0/4%)] outline-none duration-300 ease-out",
               "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0",
-              "data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-right-4 data-[state=closed]:slide-out-to-right-4",
+              "data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 max-md:data-[state=open]:slide-in-from-bottom-6 max-md:data-[state=closed]:slide-out-to-bottom-6 md:data-[state=open]:slide-in-from-right-4 md:data-[state=closed]:slide-out-to-right-4",
               className,
             )}
           >

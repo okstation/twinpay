@@ -259,3 +259,12 @@
 .auth-float-delay { animation-delay: -3s; }
 @keyframes auth-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @media (prefers-reduced-motion: reduce) { .auth-float { animation: none; } }
+
+/* Phone layout (PWA on phones): stack multi-column page grids into one column,
+   keep two-up stat grids, and let wide tables scroll inside their cards. */
+@media (max-width: 767px) {
+  main .grid:not(.grid-cols-2) { grid-template-columns: minmax(0, 1fr) !important; }
+  main .grid:not(.grid-cols-2) > [class*="col-span"] { grid-column: auto !important; }
+  main table { min-width: max-content; }
+  main :has(> table) { overflow-x: auto; }
+}

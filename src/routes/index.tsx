@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { TopNav } from "@/components/app/TopNav";
 import { SideNav, type View, type MerchantPage } from "@/components/app/SideNav";
 import { Dock } from "@/components/app/Dock";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { MerchantDashboard } from "@/components/app/MerchantDashboard";
 import { TransactionsPage } from "@/components/app/TransactionsPage";
 import { PayoutsPage } from "@/components/app/PayoutsPage";
@@ -76,6 +77,7 @@ function Dashboard() {
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [ready, setReady] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setReady(true), []);
 
   const sim = useMutation({
@@ -99,11 +101,12 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>
-      <TopNav view={view} />
+      <TopNav view={view} onMenu={() => setMenuOpen(true)} />
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}><SheetContent side="left" className="w-[82vw] max-w-[320px] p-0 pt-10"><SheetTitle className="sr-only">{lang === "en" ? "Menu" : "菜单"}</SheetTitle><SideNav mobile onNavigate={() => setMenuOpen(false)} view={view} page={page as MerchantPage} merchantName={merchantData.merchant.merchant_name} uen={merchantData.merchant.uen_number ?? "—"} /></SheetContent></Sheet>
       <div className="mx-auto flex max-w-[1600px]">
         <SideNav view={view} page={page as MerchantPage} merchantName={merchantData.merchant.merchant_name} uen={merchantData.merchant.uen_number ?? "—"} />
-        <main className="mx-auto min-w-0 max-w-[1280px] flex-1 px-5 pb-32 pt-8 lg:px-8">
-          <h1 className="mb-7 text-2xl font-semibold text-foreground">
+        <main className="mx-auto min-w-0 max-w-[1280px] flex-1 px-4 pb-32 pt-5 md:px-5 md:pt-8 lg:px-8">
+          <h1 className="mb-5 text-xl md:mb-7 md:text-2xl font-semibold text-foreground">
             {page === "onboarding" ? onboardingCopy[lang].title : page === "admins" ? c.admins : page === "bank" ? t("navBank") : page === "profile" ? c.information : page === "api" ? c.api : view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : page === "settings" ? "backendSettings" : page === "cashier" ? "cashier" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
           </h1>
           {!allowed ? <AccountAccessNotice {...(account.isError ? { retry: () => void account.refetch() } : {})} /> : page === "admins" ? <AccountSettings platform /> : view === "agent" ? (page === "board" ? <AgentBoard /> : page === "merchants" ? <AgentMerchants /> : page === "onboarding" ? <AgentOnboarding /> : page === "settlement" ? <AgentSettlement /> : page === "settings" ? <AgentSettings /> : page === "cashier" ? <AgentCashier /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "bank" ? <BankPage /> : page === "profile" ? <AccountInformation /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <><p className="mb-4 border-l-2 border-warning pl-3 text-sm text-muted-foreground">{c.demoApi}</p><ApiKeysPage /></> : <MerchantDashboard />}
