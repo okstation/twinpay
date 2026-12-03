@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { FloatingPanel } from "./FloatingPanel";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { FX_TARGETS, quoteFx, type FxTarget } from "@/lib/fx";
@@ -17,15 +17,14 @@ type FxProps = { available: number; markup: number; bank: Bank };
 export function FxDrawer({ open, onOpenChange, ...props }: FxProps & { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useI18n();
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>{t("startFx")}</SheetTitle>
-          <SheetDescription className="tabular-nums">{t("available")}: {props.available.toLocaleString("en-US", { minimumFractionDigits: 2 })} SGD</SheetDescription>
-        </SheetHeader>
-        <div className="px-4 pb-6">{open && <FxForm {...props} onDone={() => onOpenChange(false)} />}</div>
-      </SheetContent>
-    </Sheet>
+    <FloatingPanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("startFx")}
+      subtitle={`${t("available")}: ${props.available.toLocaleString("en-US", { minimumFractionDigits: 2 })} SGD`}
+    >
+      {open && <FxForm {...props} onDone={() => onOpenChange(false)} />}
+    </FloatingPanel>
   );
 }
 

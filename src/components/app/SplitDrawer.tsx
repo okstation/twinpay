@@ -1,5 +1,5 @@
 import { ArrowRight, Building2, Landmark, Store } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { FloatingPanel } from "./FloatingPanel";
 import { useI18n } from "@/lib/i18n";
 import { splitLegs } from "@/lib/split";
 import { splitGst } from "@/lib/gst";
@@ -10,11 +10,14 @@ import { StatusBadge, type Order } from "./shared";
 export function SplitDrawer({ order, onClose }: { order: Order | null; onClose: () => void }) {
   const { t } = useI18n();
   return (
-    <Sheet open={!!order} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        {order && <Body order={order} t={t} />}
-      </SheetContent>
-    </Sheet>
+    <FloatingPanel
+      open={!!order}
+      onOpenChange={(o) => !o && onClose()}
+      title={t("splitDetail")}
+      subtitle={order ? `${order.order_no} · ${order.outlet_name ?? "—"} · ${order.terminal_id ?? "—"}` : undefined}
+    >
+      {order && <Body order={order} t={t} />}
+    </FloatingPanel>
   );
 }
 
@@ -74,12 +77,7 @@ function Body({ order: o, t }: { order: Order; t: ReturnType<typeof useI18n>["t"
     { key: "pf", label: t("platformFee"), icon: Building2, leg: s.platform, bar: "bg-warning" },
   ];
   return (
-    <>
-      <SheetHeader>
-        <SheetTitle>{t("splitDetail")}</SheetTitle>
-        <SheetDescription className="tabular-nums">{o.order_no} · {o.outlet_name} · {o.terminal_id}</SheetDescription>
-      </SheetHeader>
-      <div className="space-y-5 px-4 pb-6">
+      <div className="space-y-5">
         <div className="rounded-2xl bg-gradient-ink p-5 text-ink-foreground">
           <p className="mb-1 text-xs text-ink-foreground/60">{t("grossTotal")} · {o.channel_code}</p>
           <Money value={o.tx_amount} currency={o.tx_currency} inverse />
@@ -117,6 +115,5 @@ function Body({ order: o, t }: { order: Order; t: ReturnType<typeof useI18n>["t"
           <p className="flex justify-between"><span>{t("gst")}</span><span>{g.gst.toFixed(2)}</span></p>
         </div>
       </div>
-    </>
   );
 }

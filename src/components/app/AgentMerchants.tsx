@@ -9,7 +9,7 @@ import { paymentFees, profitProjection } from "@/lib/split";
 import { useI18n } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { FloatingPanel } from "./FloatingPanel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
@@ -212,14 +212,14 @@ function FeeDrawer({ merchant, fees, canEdit, onClose }: { merchant: EditingMerc
   });
 
   return (
-    <Sheet open={!!merchant} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>{t("configureFees")}</SheetTitle>
-          <SheetDescription>{merchant?.name} · {code}</SheetDescription>
+    <FloatingPanel
+      open={!!merchant}
+      onOpenChange={(o) => !o && onClose()}
+      title={t("configureFees")}
+      subtitle={merchant ? `${merchant.name} · ${code}` : undefined}
+    >
+        <div className="space-y-4">
           <Button size="sm" variant="ghost" className="mt-2 w-fit" onClick={() => setHistoryOpen(v => !v)} aria-expanded={historyOpen} aria-controls="merchant-fee-history"><History />{t("feeHistory")}<ChevronDown className={cn(historyOpen && "rotate-180")} /></Button>
-        </SheetHeader>
-        <div className="space-y-4 px-4 pb-6">
           {historyOpen && merchant && <div id="merchant-fee-history"><FeeChangeLog merchantId={merchant.id} isPrivate={merchant.isPrivate} /></div>}
           <fieldset disabled={!canEdit} className="space-y-4 disabled:opacity-60">
           <div role="group" aria-label="Channel" className="flex flex-wrap gap-1.5">
@@ -298,7 +298,6 @@ function FeeDrawer({ merchant, fees, canEdit, onClose }: { merchant: EditingMerc
             </DialogContent>
           </Dialog>
         </div>
-      </SheetContent>
-    </Sheet>
+    </FloatingPanel>
   );
 }
