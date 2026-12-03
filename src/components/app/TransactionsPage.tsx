@@ -1,7 +1,7 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { BadgeDollarSign, ChevronDown, CircleDollarSign, Download, Layers, ReceiptText, Undo2, WalletCards, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, BadgeDollarSign, CircleDollarSign, Download, Layers, ReceiptText, Undo2, WalletCards, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { orderStatus, refundTotals, type OrderStatus } from "@/lib/orders";
@@ -10,6 +10,7 @@ import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
 import { Money } from "./Money";
+import { FloatingPanel } from "./FloatingPanel";
 import { ChannelBadge, fmtTime, type Order } from "./shared";
 
 const route = getRouteApi("/");
@@ -45,7 +46,8 @@ export function TransactionsPage() {
   const empty = { from: "", to: "", channel: "", status: "", q: "", mno: "", uno: "" };
   const [form, setForm] = useState({ ...empty, ...Object.fromEntries(Object.keys(empty).map((k) => [k, (search as Record<string, string | undefined>)[k] ?? ""])) });
   const [widths, setWidths] = useState(DEFAULT_WIDTHS);
-  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Row | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const resize = (i: number, w: number) => setWidths((ws) => ws.map((x, j) => (j === i ? Math.max(48, w) : x)));
 
   const all: Row[] = data.orders.map((o) => { const tt = refundTotals(o.id, refunds); return { ...o, ...tt, status: orderStatus(o.tx_amount, tt) }; });
@@ -146,8 +148,7 @@ export function TransactionsPage() {
             </thead>
             <tbody>
               {rows.map((o, i) => (
-                <Fragment key={o.id}>
-                <tr className={cn("hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-4", expandedOrderId === o.id && "bg-accent/60 hover:bg-accent/60")}>
+                <tr key={o.id} className={cn("hover:bg-muted/40 [&>td]:truncate [&>td]:px-3 [&>td]:py-4", detailOpen && selectedOrder?.id === o.id && "bg-accent/60 hover:bg-accent/60")}>
                   <td className="text-muted-foreground">{i + 1}</td>
                   <td className="font-medium text-foreground">{o.order_no}</td>
                   <td><span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium", STATUS_CLS[o.status])}>{t(`st${o.status}` as TKey)}</span></td>
@@ -160,51 +161,15 @@ export function TransactionsPage() {
                   <td className="font-mono text-xs text-muted-foreground">{o.upstream_order_no ?? "—"}</td>
                   <td className="text-muted-foreground">{fmtTime(o.created_at)}</td>
                   <td className="text-muted-foreground" title={o.remark ?? undefined}>{o.remark ?? "—"}</td>
-                  <td className={cn("sticky right-0 text-center", expandedOrderId === o.id ? "bg-accent" : "bg-card")}>
+                  <td className={cn("sticky right-0 text-center", detailOpen && selectedOrder?.id === o.id ? "bg-accent" : "bg-card")}>
                     <Button variant="link" size="sm" className="max-w-full px-0 text-xs font-semibold"
-                      aria-expanded={expandedOrderId === o.id} aria-controls={`order-detail-${o.id}`}
-                      onClick={() => setExpandedOrderId((current) => current === o.id ? null : o.id)}>
-                      {t("txDetail")}<ChevronDown className={cn("transition-transform motion-reduce:transition-none", expandedOrderId === o.id && "rotate-180")} />
+                      aria-haspopup="dialog"
+                      onClick={() => { setSelectedOrder(o); setDetailOpen(true); }}>
+                      {t("txDetail")}<ArrowUpRight className="size-3.5" />
                     </Button>
                   </td>
                 </tr>
-                {expandedOrderId === o.id && (
-                  <tr id={`order-detail-${o.id}`}>
-                    <td colSpan={DEFAULT_WIDTHS.length} className="transaction-detail-cell bg-background">
-                      <section aria-label={`${t("txDetail")} ${o.order_no}`} className="sticky left-4 ml-4 w-[min(72rem,calc(100vw-24rem))] max-w-full overflow-hidden rounded-xl border border-border bg-card">
-                        <header className="flex items-center gap-3 border-b border-border px-6 py-4">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-primary"><ReceiptText className="size-4" /></span>
-                          <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-sm font-semibold text-foreground">
-                            <span>{t("txDetail")}</span><span className="break-all font-mono text-xs font-normal text-muted-foreground">{o.order_no}</span>
-                          </h2>
-                        </header>
-                        <dl className="grid grid-cols-3 gap-x-8 gap-y-5 px-6 py-5 text-sm">
-                          {([
-                            [t("txPlatformNo"), o.order_no],
-                            [t("txMerchantNo"), o.merchant_order_no],
-                            [t("txMerchantName"), data.merchant.merchant_name],
-                            [t("txMerchantCode"), data.merchant.merchant_code],
-                            [t("txOrderStatus"), t(`st${o.status}` as TKey)],
-                            [t("channel"), o.channel_code],
-                            [t("txOrderAmt"), `${o.tx_amount.toFixed(2)} ${o.tx_currency}`],
-                            [t("txRefundAmt"), `${(o.refunded + o.refunding).toFixed(2)} ${o.tx_currency}`],
-                            [t("txUpstreamNo"), o.upstream_order_no],
-                            [t("txTime"), fmtTime(o.created_at)],
-                            [t("outlet"), o.outlet_name],
-                            [t("terminal"), o.terminal_id],
-                            [t("txRemark"), o.remark],
-                          ] as const).map(([label, value]) => (
-                            <div key={label} className="min-w-0 space-y-1.5">
-                              <dt className="text-xs text-muted-foreground">{label}</dt>
-                              <dd className="break-words text-foreground">{value ?? "—"}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </section>
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
+
               ))}
             </tbody>
           </table>
@@ -212,6 +177,37 @@ export function TransactionsPage() {
         </div>
         <p className="px-5 py-3 text-[11px] text-muted-foreground">{t("gstNote")}</p>
       </BentoCard>
+      <FloatingPanel
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        title={t("txDetail")}
+        subtitle={selectedOrder?.order_no}
+      >
+        {selectedOrder && (
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-5 text-sm">
+            {([
+              [t("txPlatformNo"), selectedOrder.order_no],
+              [t("txMerchantNo"), selectedOrder.merchant_order_no],
+              [t("txMerchantName"), data.merchant.merchant_name],
+              [t("txMerchantCode"), data.merchant.merchant_code],
+              [t("txOrderStatus"), t(`st${selectedOrder.status}` as TKey)],
+              [t("channel"), selectedOrder.channel_code],
+              [t("txOrderAmt"), `${selectedOrder.tx_amount.toFixed(2)} ${selectedOrder.tx_currency}`],
+              [t("txRefundAmt"), `${(selectedOrder.refunded + selectedOrder.refunding).toFixed(2)} ${selectedOrder.tx_currency}`],
+              [t("txUpstreamNo"), selectedOrder.upstream_order_no],
+              [t("txTime"), fmtTime(selectedOrder.created_at)],
+              [t("outlet"), selectedOrder.outlet_name],
+              [t("terminal"), selectedOrder.terminal_id],
+              [t("txRemark"), selectedOrder.remark],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="min-w-0 space-y-1.5">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="break-words text-foreground [overflow-wrap:anywhere]">{value ?? "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </FloatingPanel>
     </div>
   );
 }

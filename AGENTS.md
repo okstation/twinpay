@@ -41,7 +41,7 @@ use the editor.
 - Refunds live in `refund_orders`; merchants request them via `create_refund` RPC (status PROCESSING). Fee returned pro-rata, net deducted = refund − fee; failed refunds deduct nothing. Order status (paid/refunding/partial/refunded) is derived client-side in `src/lib/orders.ts`.
 - Fee config changes are audited by the `merchant_fee_configs_audit` trigger into `fee_config_change_logs` (operator = JWT email or demo label), so every save path is logged without client code.
 - Demo data reads go through server functions in `src/lib/merchant-data.functions.ts` (admin client, merchant view locked to the demo merchant); business tables have no public read policies.
-- Transactions detail expansion is local state keyed by order ID in a table subrow; highlight its parent row and frame merchant details with scoped separators to keep ownership clear without modal navigation or global table gridlines.
+- Transactions order details use FloatingPanel with local selection state and a highlighted parent row, matching refund details without expanding the table or mixing merchant information with fee breakdowns.
 - Registration extensions and KYC documents are owner/admin protected; public demo reads must exclude owned applications, because real contact and identity documents cannot enter the unauthenticated demo.
 - Merchant information expands inline; fee history is fetched by merchant ID and opened inside that merchant's pricing drawer, to avoid cross-merchant history mixing.
 - Private account settings use authenticated server functions and owner/admin-scoped reads; email grants live in a separate account_members table so child accounts cannot escalate roles.
