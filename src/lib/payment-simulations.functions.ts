@@ -15,7 +15,7 @@ export const createPaymentSimulation = createServerFn({ method: "POST" })
     const rows = previewSimulation(data.draft, data.seed, previewAt);
     const { simulationHash, simulationPayload } = await import("./payment-simulations.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: result, error } = await supabaseAdmin.rpc(data.draft.country ? "create_payment_simulation_v3" : "create_payment_simulation_v2", {
+    const { data: result, error } = await supabaseAdmin.rpc(data.draft.country ? "create_payment_simulation_v4" : "create_payment_simulation_v2", {
       p_id: data.access.id, p_access_hash: await simulationHash(data.access.token), p_draft: data.draft, p_rows: rows,
       ...(data.target ? { p_target_id: data.target.id, p_target_hash: await simulationHash(data.target.token) } : {}),
     });

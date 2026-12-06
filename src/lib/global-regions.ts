@@ -3,7 +3,7 @@ export const GLOBAL_REGIONS = [
   { id: "SEA", name: "东南亚" }, { id: "NA", name: "北美" }, { id: "EU", name: "欧洲" },
   { id: "OC", name: "澳洲 / 大洋洲" }, { id: "ME", name: "中东" }, { id: "SA", name: "南美" },
 ] as const;
-export const GLOBAL_CURRENCIES = ["SGD","USD","CNY","HKD","MYR","PHP","IDR","THB","VND","CAD","MXN","EUR","GBP","CHF","PLN","SEK","NOK","DKK","AUD","NZD","AED","SAR","QAR","BHD","KWD","OMR","BRL","ARS","CLP","COP","PEN","UYU"] as const;
+export const GLOBAL_CURRENCIES = ["SGD","USD","CNY","HKD","JPY","KRW","TWD","MYR","PHP","IDR","THB","VND","CAD","MXN","EUR","GBP","CHF","PLN","SEK","NOK","DKK","AUD","NZD","AED","SAR","QAR","BHD","KWD","OMR","BRL","ARS","CLP","COP","PEN","UYU"] as const;
 export type GlobalCurrency = typeof GLOBAL_CURRENCIES[number];
 export type PaymentMode = "ONLINE" | "POS";
 export type GlobalCountry = { code: string; name: string; region: typeof GLOBAL_REGIONS[number]["id"]; currency: GlobalCurrency; wallets: string[]; bankOnline: string[]; bankPos: string[]; localCards: string[] };
@@ -15,6 +15,10 @@ export const GLOBAL_COUNTRIES: GlobalCountry[] = [
   country("ID","印度尼西亚","SEA","IDR",["GoPay","OVO","DANA","ShopeePay"],["QRIS"],["QRIS"]),
   country("TH","泰国","SEA","THB",["TrueMoney"],["PromptPay"],["PromptPay"]),
   country("VN","越南","SEA","VND",["MoMo","ZaloPay"],["VietQR"],["VietQR"]),
+  country("HK","香港","SEA","HKD",["AlipayHK","WeChat Pay HK","PayMe"],["FPS 转数快"],["FPS 转数快"],["Octopus","EPS"]),
+  country("JP","日本","SEA","JPY",["PayPay","Rakuten Pay","au PAY"],["Pay-easy"],[],["Suica / PASMO"]),
+  country("KR","韩国","SEA","KRW",["Kakao Pay","Naver Pay","Toss Pay"],["虚拟账号转账"],[],["BC Card","KB Card"]),
+  country("TW","台湾","SEA","TWD",["LINE Pay","JKOPAY","PXPay"],["TWQR","ATM 虚拟账号"],["TWQR"],["Taiwan Pay"]),
   country("US","美国","NA","USD",["PayPal","Venmo","Cash App Pay"],["ACH Direct Debit"],[],["Discover"]),
   country("CA","加拿大","NA","CAD",["PayPal"],["Interac e-Transfer"],[],["Interac"]),
   country("MX","墨西哥","NA","MXN",["Mercado Pago"],["SPEI","OXXO Pay"]),
@@ -60,16 +64,27 @@ export function countryChannels(code: string, mode: PaymentMode | "ALL" = "ALL")
   for (const name of c.wallets) add(name,"本地钱包",["ONLINE","POS"],true);
   for (const name of c.bankOnline) add(name,"本地转账",["ONLINE"],true);
   for (const name of c.bankPos) add(name,"本地转账",["POS"],true);
-  for (const name of c.localCards) add(name,"本地卡", name === "NETS" || name === "Interac" || name === "girocard" || name === "eftpos" || name === "EFTPOS NZ" || name === "NAPS" || name === "OmanNet" ? ["POS"] : ["ONLINE","POS"],true);
+  for (const name of c.localCards) add(name,"本地卡", ["NETS","Interac","girocard","eftpos","EFTPOS NZ","NAPS","OmanNet","Octopus","EPS","Suica / PASMO"].includes(name) ? ["POS"] : ["ONLINE","POS"],true);
   return rows;
 }
-// Illustrative conversion ratios for the fixed 1 SGD service fee, NOT live FX quotes.
-export const SAMPLE_FX_PER_SGD: Record<GlobalCurrency, number> = { SGD:1,USD:0.74,CNY:5.38,HKD:5.75,MYR:3.3,PHP:43,IDR:12000,THB:25,VND:19000,CAD:1,MXN:15,EUR:0.7,GBP:0.58,CHF:0.65,PLN:3,SEK:8,NOK:8,DKK:5.2,AUD:1.1,NZD:1.2,AED:2.72,SAR:2.78,QAR:2.7,BHD:0.28,KWD:0.23,OMR:0.285,BRL:4,ARS:800,CLP:700,COP:3000,PEN:2.8,UYU:30 };
-export const currencyDecimals = (currency: string) => ["IDR","VND","JPY","CLP"].includes(currency) ? 0 : ["BHD","KWD","OMR"].includes(currency) ? 3 : 2;
+// Illustrative FX used only for reporting snapshots, never to derive fixed fees.
+export const SAMPLE_FX_PER_SGD: Record<GlobalCurrency, number> = { SGD:1,USD:0.74,CNY:5.38,HKD:5.75,JPY:110,KRW:1000,TWD:24,MYR:3.3,PHP:43,IDR:12000,THB:25,VND:19000,CAD:1,MXN:15,EUR:0.7,GBP:0.58,CHF:0.65,PLN:3,SEK:8,NOK:8,DKK:5.2,AUD:1.1,NZD:1.2,AED:2.72,SAR:2.78,QAR:2.7,BHD:0.28,KWD:0.23,OMR:0.285,BRL:4,ARS:800,CLP:700,COP:3000,PEN:2.8,UYU:30 };
+export const SAMPLE_FIXED_FEES: Record<GlobalCurrency, number> = { SGD:1,USD:0.5,CNY:2,HKD:5,JPY:30,KRW:500,TWD:10,MYR:1,PHP:10,IDR:2000,THB:5,VND:3000,CAD:0.5,MXN:3,EUR:0.3,GBP:0.2,CHF:0.3,PLN:1,SEK:2,NOK:2,DKK:2,AUD:0.3,NZD:0.3,AED:1,SAR:1,QAR:1,BHD:0.1,KWD:0.1,OMR:0.1,BRL:1,ARS:100,CLP:100,COP:500,PEN:0.5,UYU:5 };
+export const currencyDecimals = (currency: string) => ["IDR","VND","JPY","KRW","CLP"].includes(currency) ? 0 : ["BHD","KWD","OMR"].includes(currency) ? 3 : 2;
+export type SimulationPricing = { upstream: number; merchant: number; service: number; fixed: number; fx: number };
 export function sampleChannelPricing(row: GlobalChannel, currency: GlobalCurrency) {
   const card = row.group === "国际卡" || row.group === "手机钱包";
   const upstream = row.group === "本地转账" ? 0.004 : row.group === "本地卡" ? 0.008 : card ? (row.mode === "POS" ? 0.018 : 0.024) + (row.name === "American Express" ? 0.006 : 0) : 0.015;
-  return { upstream, merchant: upstream + 0.004, service: 0.003, fixed: Math.round(SAMPLE_FX_PER_SGD[currency] * 10000) / 10000, fx: 0.002, version: "global-v1" };
+  return { upstream, merchant: upstream + 0.004, service: 0.003, fixed: SAMPLE_FIXED_FEES[currency], fx: 0.002, version: "global-v2" };
+}
+export function presetPricing(code: string, currency: GlobalCurrency, mode: PaymentMode | "ALL") {
+  return Object.fromEntries(eligibleChannels(code, currency, mode).map(row => [row.key, sampleChannelPricing(row, currency)]));
+}
+export function simulationFees(amount: number, refundAmount: number, pricing: SimulationPricing) {
+  const round = (value: number) => Math.round(value * 10000) / 10000;
+  const fee = round(amount * pricing.merchant) + round(amount * pricing.service + pricing.fixed);
+  const returned = refundAmount > 0 ? round(fee * refundAmount / amount) : 0;
+  return { fee, returned, net: amount - fee - refundAmount + returned };
 }
 export function eligibleChannels(code: string, currency: GlobalCurrency, mode: PaymentMode | "ALL") {
   return countryChannels(code,mode).filter(row => !row.settlementCurrency || row.settlementCurrency === currency);

@@ -767,6 +767,7 @@ export type Database = {
           local_cards: string[]
           online_banks: string[]
           pos_banks: string[]
+          preset_version: string
           region_code: string
           wallets: string[]
         }
@@ -777,6 +778,7 @@ export type Database = {
           local_cards?: string[]
           online_banks?: string[]
           pos_banks?: string[]
+          preset_version?: string
           region_code: string
           wallets?: string[]
         }
@@ -786,6 +788,7 @@ export type Database = {
           local_cards?: string[]
           online_banks?: string[]
           pos_banks?: string[]
+          preset_version?: string
           region_code?: string
           wallets?: string[]
         }
@@ -908,6 +911,17 @@ export type Database = {
         Returns: Json
       }
       create_payment_simulation_v3: {
+        Args: {
+          p_access_hash: string
+          p_draft: Json
+          p_id: string
+          p_rows: Json
+          p_target_hash?: string
+          p_target_id?: string
+        }
+        Returns: Json
+      }
+      create_payment_simulation_v4: {
         Args: {
           p_access_hash: string
           p_draft: Json
@@ -1136,6 +1150,15 @@ export type Database = {
       }
       simulation_global_quote: {
         Args: { p_channel: string; p_country: string; p_currency: string }
+        Returns: Json
+      }
+      simulation_global_quote_v2: {
+        Args: {
+          p_channel: string
+          p_country: string
+          p_currency: string
+          p_pricing?: Json
+        }
         Returns: Json
       }
       submit_merchant_application: {

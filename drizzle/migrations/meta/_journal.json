@@ -225,6 +225,13 @@
       "when": 1796565055395,
       "tag": "0031_fix_global_channel_count_alias",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796565661616,
+      "tag": "0032_editable_local_simulation_pricing",
+      "breakpoints": true
     }
   ]
 }

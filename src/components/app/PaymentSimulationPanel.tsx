@@ -8,10 +8,11 @@ import { createPaymentSimulation, getPaymentSimulation } from "@/lib/payment-sim
 import { useSimulation } from "@/lib/simulation-context";
 import type { SimulationAccess, SavedSimulation } from "@/lib/simulation-access";
 import { FloatingPanel } from "./FloatingPanel";
+import { SimulationChannelPricing } from "./SimulationChannelPricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GLOBAL_REGIONS, GLOBAL_COUNTRIES, GLOBAL_CURRENCIES, CHANNEL_GROUPS, getCountry, eligibleChannels, presetCounts, sampleChannelPricing, currencyDecimals, type GlobalCurrency } from "@/lib/global-regions";
+import { GLOBAL_REGIONS, GLOBAL_COUNTRIES, GLOBAL_CURRENCIES, CHANNEL_GROUPS, getCountry, eligibleChannels, presetCounts, presetPricing, simulationFees, sampleChannelPricing, currencyDecimals, type GlobalCurrency } from "@/lib/global-regions";
 import { previewSimulation, singaporeDate, simulationDraftSchema, type SimulationDraft, type SimulationPreviewOrder } from "@/lib/simulation-batch";
 
 const money = (amount: number, currency = "SGD") => amount.toLocaleString("en-SG", { minimumFractionDigits: currencyDecimals(currency), maximumFractionDigits: currencyDecimals(currency) });
@@ -22,6 +23,7 @@ const freshDraft = (): SimulationDraft => ({
   merchantName: "", merchantCode: `TP${Date.now().toString().slice(-10)}`, uen: "", contactName: "", phone: "+65 ", email: "", bankName: "DBS", accountName: "", accountNo: "", swift: "DBSSSGSG", currency: "SGD", country: "SG", paymentMode: "ALL", amountMode: "fixed", amountMin: 500, amountMax: 500,
   count: Object.keys(presetCounts("SG", "SGD", "ALL")).length, from: singaporeDate(new Date(Date.now() - 13 * 86400000)), to: singaporeDate(new Date()), channels: Object.keys(presetCounts("SG", "SGD", "ALL")),
   channelCounts: presetCounts("SG", "SGD", "ALL"), refundCount: 0, refundPercent: 100, refundReason: "订单取消",
+  channelPricing: presetPricing("SG", "SGD", "ALL"),
 });
 
 export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
@@ -70,7 +72,7 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
       setDraft({ ...freshDraft(), merchantName: m.merchant_name, merchantCode: m.merchant_code, uen: m.uen_number ?? "", contactName: m.contact_name ?? "", phone: m.contact_phone, email: m.contact_email ?? "", bankName: bankValue("bank_name"), accountName: bankValue("account_name"), accountNo: bankValue("account_no"), swift: bankValue("swift") });
       const latest = data.orders[0] as (typeof data.orders[number] & { country_code?: string }) | undefined;
       const savedCountry = getCountry(latest?.country_code ?? "SG");
-      if (savedCountry) { const counts = presetCounts(savedCountry.code, savedCountry.currency, "ALL"); setDraft(previous => ({ ...previous, country: savedCountry.code, currency: savedCountry.currency, channelCounts: counts, channels: Object.keys(counts), count: Object.keys(counts).length })); }
+      if (savedCountry) { const counts = presetCounts(savedCountry.code, savedCountry.currency, "ALL"); setDraft(previous => ({ ...previous, country: savedCountry.code, currency: savedCountry.currency, channelPricing: presetPricing(savedCountry.code, savedCountry.currency, "ALL"), channelCounts: counts, channels: Object.keys(counts), count: Object.keys(counts).length })); }
       setTarget(saved); setRows([]); setBatch(null); generate.reset();
     } catch { setError("无法读取该商户，请重新选择"); }
     finally { setLoadingMerchant(false); }
@@ -79,7 +81,7 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
   const available = eligibleChannels(draft.country ?? "SG", draft.currency, draft.paymentMode ?? "ALL");
   const setMarket = (code: string, currency: GlobalCurrency, mode: "ALL" | "ONLINE" | "POS") => {
     const counts = presetCounts(code, currency, mode);
-    setDraft(previous => ({ ...previous, country: code, currency, paymentMode: mode, channelCounts: counts, channels: Object.keys(counts), count: Object.values(counts).reduce((sum, n) => sum + n, 0) }));
+    setDraft(previous => ({ ...previous, country: code, currency, paymentMode: mode, channelPricing: Object.fromEntries(Object.entries(presetPricing(code, currency, mode)).map(([key, value]) => [key, previous.country === code && previous.currency === currency ? previous.channelPricing?.[key] ?? value : value])), channelCounts: counts, channels: Object.keys(counts), count: Object.values(counts).reduce((sum, n) => sum + n, 0) }));
     setRows([]); setBatch(null); setError(""); generate.reset();
   };
   const changeChannelCount = (channel: string, value: number) => {
@@ -91,14 +93,12 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
   const textField = (key: "merchantName" | "merchantCode" | "uen" | "contactName" | "phone" | "email" | "bankName" | "accountName" | "accountNo" | "swift", label: string) => (
     <div className="min-w-0 space-y-2"><Label htmlFor={`simulation-${key}`}>{label}</Label><Input id={`simulation-${key}`} value={draft[key]} disabled={!!target || loadingMerchant} type={key === "email" ? "email" : "text"} autoComplete="off" onChange={event => change(key, event.target.value)} /></div>
   );
-  const roundFee = (value: number) => Math.round(value * 10000) / 10000;
   const estimate = rows.reduce((result, row) => {
     const channel = available.find(item => item.key === row.channel);
     if (!channel) return result;
-    const pricing = sampleChannelPricing(channel, row.currency);
-    const fee = roundFee(row.amount * pricing.merchant) + roundFee(row.amount * pricing.service + pricing.fixed);
-    const returned = row.refundAmount > 0 ? roundFee(fee * row.refundAmount / row.amount) : 0;
-    return { fees: result.fees + fee, net: result.net + row.amount - fee - row.refundAmount + returned };
+    const pricing = draft.channelPricing?.[row.channel] ?? sampleChannelPricing(channel, row.currency);
+    const amounts = simulationFees(row.amount, row.refundAmount, pricing);
+    return { fees: result.fees + amounts.fee, net: result.net + amounts.net };
   }, { fees: 0, net: 0 });
   const preview = () => {
     const parsed = simulationDraftSchema.safeParse(draft);
@@ -152,8 +152,8 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
           {draft.amountMode === "range" && <div className="space-y-2"><Label htmlFor="simulation-amount-max">最高收款金额（{draft.currency}）</Label><Input id="simulation-amount-max" inputMode="decimal" value={Number.isNaN(draft.amountMax) ? "" : draft.amountMax} onChange={event => change("amountMax", event.target.value === "" ? NaN : Number(event.target.value))} /></div>}
         </div>
         <fieldset className="space-y-5"><legend className="mb-3 text-sm font-medium">各支付渠道笔数</legend>
-          {CHANNEL_GROUPS.map(group => { const items = available.filter(row => row.group === group); return items.length > 0 && <div key={group} className="space-y-3"><h3 className="text-xs font-medium text-muted-foreground">{group}</h3><div className="grid gap-3 sm:grid-cols-2">{items.map(row => { const pricing = sampleChannelPricing(row, draft.currency); return <div key={row.key} className="space-y-2 rounded-lg border border-border p-3"><div className="flex items-center justify-between gap-2"><Label htmlFor={`channel-${row.key}`}>{row.name}</Label><span className="text-xs text-muted-foreground">{row.mode === "POS" ? "POS" : "线上"}</span></div><Input id={`channel-${row.key}`} aria-label={`${row.name} ${row.mode} 笔数`} inputMode="numeric" value={Number.isNaN(draft.channelCounts?.[row.key]) ? "" : (draft.channelCounts?.[row.key] ?? 0)} onChange={event => changeChannelCount(row.key, event.target.value === "" ? NaN : Number(event.target.value))} /><p className="text-xs tabular-nums text-muted-foreground">{((pricing.merchant + pricing.service) * 100).toFixed(2)}% + {pricing.fixed} {draft.currency}{row.underlying ? ` · 按 ${row.underlying} 卡路径` : ""}</p></div>; })}</div></div>; })}
-          <p className="text-xs text-muted-foreground">global-v1 · 仿真费率，非机构报价 · 服务费 0.3% + 1 SGD 等值（固定参考换算）；本地钱包及转账限本币，跨币种仅保留通用渠道。渠道可用性须以上游开通为准。</p>
+          {CHANNEL_GROUPS.map(group => { const items = available.filter(row => row.group === group); return items.length > 0 && <div key={group} className="space-y-3"><h3 className="text-xs font-medium text-muted-foreground">{group}</h3><div className="grid gap-3 sm:grid-cols-2">{items.map(row => { const pricing = draft.channelPricing?.[row.key] ?? sampleChannelPricing(row, draft.currency); return <div key={row.key} className="min-w-0 space-y-2 rounded-lg border border-border p-3"><div className="flex items-center justify-between gap-2"><Label htmlFor={`channel-${row.key}`}>{row.name}</Label><span className="text-xs text-muted-foreground">{row.mode === "POS" ? "POS" : "线上"}</span></div><Input id={`channel-${row.key}`} aria-label={`${row.name} ${row.mode} 笔数`} inputMode="numeric" value={Number.isNaN(draft.channelCounts?.[row.key]) ? "" : (draft.channelCounts?.[row.key] ?? 0)} onChange={event => changeChannelCount(row.key, event.target.value === "" ? NaN : Number(event.target.value))} /><SimulationChannelPricing channel={row} currency={draft.currency} pricing={pricing} onChange={value => change("channelPricing", { ...draft.channelPricing, [row.key]: value })} /><p className="text-xs tabular-nums text-muted-foreground">{((pricing.merchant + pricing.service) * 100).toFixed(2)}% + {pricing.fixed} {draft.currency}{row.underlying ? ` · 按 ${row.underlying} 卡路径` : ""}</p></div>; })}</div></div>; })}
+          <p className="text-xs text-muted-foreground">global-v2 · 仿真参考费率，非机构报价 · 单笔费按收款币种计价；本地钱包及转账限本币。</p>
         </fieldset>
       </section>
       <section className="space-y-4" aria-labelledby="simulation-refund-heading">

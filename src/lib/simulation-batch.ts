@@ -24,6 +24,13 @@ export const simulationDraftSchema = z.object({
   to: z.iso.date(),
   channels: z.array(z.string().min(1).max(80)).min(1).max(100),
   channelCounts: z.record(z.string(), z.number().int().min(0).max(200)).optional(),
+  channelPricing: z.record(z.string(), z.object({
+    upstream: z.number().finite().min(0).max(1),
+    merchant: z.number().finite().min(0).max(1),
+    service: z.number().finite().min(0).max(1),
+    fixed: z.number().finite().min(0).max(100000),
+    fx: z.number().finite().min(0).max(1),
+  })).optional(),
   refundCount: z.number().int().min(0).max(200).default(0),
   refundPercent: z.number().min(1).max(100).default(100),
   refundReason: z.string().trim().min(1).max(200).default("订单取消"),
@@ -39,6 +46,14 @@ export const simulationDraftSchema = z.object({
     const allowed = eligibleChannels(data.country, data.currency, data.paymentMode ?? "ALL").map(row => row.key);
     if (!c || data.channels.some(key => !allowed.includes(key))) ctx.addIssue({ code: "custom", path: ["channels"], message: "渠道不支持该国家、币种或收款方式" });
     const factor = 10 ** currencyDecimals(data.currency);
+    if (data.channelPricing) {
+      for (const [key, pricing] of Object.entries(data.channelPricing)) {
+        if (!allowed.includes(key) || pricing.merchant + pricing.service > 1 || pricing.merchant + pricing.service < pricing.upstream || Math.abs(pricing.fixed * factor - Math.round(pricing.fixed * factor)) > 0.00001) {
+          ctx.addIssue({ code: "custom", path: ["channelPricing", key], message: "请检查费率：总比例不得超过100%或低于上游成本，单笔费须符合币种精度" });
+        }
+      }
+      if (data.channels.some(key => !data.channelPricing?.[key])) ctx.addIssue({ code: "custom", path: ["channelPricing"], message: "请填写所选渠道的费率与手续费" });
+    }
     if ([data.amountMin, data.amountMax].some(value => Math.abs(value * factor - Math.round(value * factor)) > 0.00001)) ctx.addIssue({ code: "custom", path: ["amountMin"], message: "金额小数位不符合该币种" });
   } else if (data.channels.some(key => !(SIMULATION_CHANNELS as readonly string[]).includes(key))) ctx.addIssue({ code: "custom", path: ["channels"], message: "请选择支持的支付渠道" });
   if (data.channelCounts) {
