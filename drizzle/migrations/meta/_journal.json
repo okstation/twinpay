@@ -211,6 +211,20 @@
       "when": 1796563643282,
       "tag": "0029_simulation_channel_refund_batches",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796564690016,
+      "tag": "0030_global_isolated_payment_simulation",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796565055395,
+      "tag": "0031_fix_global_channel_count_alias",
+      "breakpoints": true
     }
   ]
 }

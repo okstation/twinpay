@@ -1,3 +1,4 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
@@ -17,6 +18,7 @@ import { ChannelBadge, StatusBadge, fmtTime } from "./shared";
 const route = getRouteApi("/");
 
 export function MerchantDashboard() {
+  const { active } = useSimulation();
   const { t, lang } = useI18n();
   const en = lang === "en";
   const navigate = route.useNavigate();
@@ -42,7 +44,7 @@ export function MerchantDashboard() {
   const refundedIds = new Set(refunds.filter((r) => r.status !== "FAILED").map((r) => r.payment_order_id));
   const chOrders = paid.filter((o) => !refundedIds.has(o.id));
   const now = new Date();
-  const chCodes = [...new Set([...CHANNELS.map((x) => x.ch), ...chOrders.map((o) => o.channel_code)])];
+  const chCodes = [...new Set([...(active ? [] : CHANNELS.map((x) => x.ch)), ...chOrders.map((o) => o.channel_code)])];
   const [chIdx, chFocus] = useChartFocus();
   const chDays = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(now); d.setDate(d.getDate() - (13 - i));

@@ -15,10 +15,13 @@ export const createPaymentSimulation = createServerFn({ method: "POST" })
     const rows = previewSimulation(data.draft, data.seed, previewAt);
     const { simulationHash, simulationPayload } = await import("./payment-simulations.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: result, error } = await supabaseAdmin.rpc("create_payment_simulation_v2", {
+    const { data: result, error } = await supabaseAdmin.rpc(data.draft.country ? "create_payment_simulation_v3" : "create_payment_simulation_v2", {
       p_id: data.access.id, p_access_hash: await simulationHash(data.access.token), p_draft: data.draft, p_rows: rows,
       ...(data.target ? { p_target_id: data.target.id, p_target_hash: await simulationHash(data.target.token) } : {}),
     });
-    if (error) throw new Error(error.message.includes("Fees exceed") ? "收款金额不足以覆盖手续费，请提高最低金额" : error.message.includes("Merchant order limit") ? "该商户已达到 2000 笔上限，请创建新商户" : "生成未完成，请重试");
+    if (error) {
+      console.error("Isolated payment generation failed", error.code, error.message);
+      throw new Error(error.message.includes("Fees exceed") ? "收款金额不足以覆盖手续费，请提高最低金额" : error.message.includes("Merchant order limit") ? "该商户已达到 2000 笔上限，请创建新商户" : "生成未完成，请重试");
+    }
     return simulationPayload(result);
   });

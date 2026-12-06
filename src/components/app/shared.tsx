@@ -1,3 +1,4 @@
+import { currencyDecimals, marketSnapshot } from "@/lib/global-regions";
 import type { Database } from "@/integrations/supabase/types";
 import { toCsv } from "@/lib/split";
 import { useI18n } from "@/lib/i18n";
@@ -18,13 +19,13 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function downloadStatementCsv(orders: Order[]) {
   const rows: (string | number)[][] = [
-    ["order_no", "created_at", "outlet", "terminal_type", "terminal_id", "channel", "currency", "amount", "merchant_rate", "fee", "fee_net_of_gst", "gst_9pct", "net_amount", "status", "service_fee_rate", "fixed_fee", "service_fee_amount"],
+    ["order_no", "created_at", "outlet", "terminal_type", "terminal_id", "channel", "currency", "amount", "merchant_rate", "fee", "fee_net_of_gst", "gst_9pct", "net_amount", "status", "service_fee_rate", "fixed_fee", "service_fee_amount", "country", "region", "payment_mode", "payment_method", "pricing_version", "fixed_fee_currency"],
     ...orders.map((o) => {
       const net = Math.round((o.merchant_fee_amt / 1.09) * 100) / 100;
       return [o.order_no, o.created_at ?? "", o.outlet_name ?? "", o.terminal_type, o.terminal_id ?? "", o.channel_code, o.tx_currency,
-        o.tx_amount.toFixed(2), (o.snap_merchant_rate * 100).toFixed(2) + "%", o.merchant_fee_amt.toFixed(2), net.toFixed(2),
+        o.tx_amount.toFixed(currencyDecimals(o.tx_currency)), (o.snap_merchant_rate * 100).toFixed(2) + "%", o.merchant_fee_amt.toFixed(2), net.toFixed(2),
         (o.merchant_fee_amt - net).toFixed(2), o.merchant_net_amt.toFixed(2), o.settlement_status,
-        (o.snap_service_fee_rate * 100).toFixed(2) + "%", o.snap_fixed_fee.toFixed(2), o.service_fee_amt.toFixed(2)];
+        (o.snap_service_fee_rate * 100).toFixed(2) + "%", o.snap_fixed_fee.toFixed(4), o.service_fee_amt.toFixed(4), ...Object.values(marketSnapshot(o))];
     }),
   ];
   const blob = new Blob(["\ufeff" + toCsv(rows)], { type: "text/csv;charset=utf-8" });
@@ -83,7 +84,7 @@ export function TxTable({ rows, onSelect }: { rows: Order[]; onSelect: (o: Order
               <td className="py-3"><span className="block text-xs text-muted-foreground">{fmtTime(o.created_at)}</span><span className="font-medium text-foreground">{o.order_no}</span></td>
               <td className="py-3"><span className="block text-foreground">{o.outlet_name}</span><span className="text-xs text-muted-foreground">{o.terminal_id}</span></td>
               <td className="py-3"><ChannelBadge channel={o.channel_code} /></td>
-              <td className="py-3 text-right text-foreground">{o.tx_amount.toFixed(2)} <span className="text-xs text-muted-foreground">{o.tx_currency}</span></td>
+              <td className="py-3 text-right text-foreground">{o.tx_amount.toFixed(currencyDecimals(o.tx_currency))} <span className="text-xs text-muted-foreground">{o.tx_currency}</span></td>
               <td className="py-3 text-right text-muted-foreground">{(o.snap_merchant_rate * 100).toFixed(2)}%</td>
               <td className="py-3 text-right text-muted-foreground">−{o.merchant_fee_amt.toFixed(2)}</td>
               <td className="py-3 text-right font-bold text-success">+{o.merchant_net_amt.toFixed(2)} <span className="text-xs font-normal">{o.tx_currency}</span></td>

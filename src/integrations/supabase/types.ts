@@ -760,6 +760,37 @@ export type Database = {
           },
         ]
       }
+      simulation_market_presets: {
+        Row: {
+          country_code: string
+          currency: string
+          local_cards: string[]
+          online_banks: string[]
+          pos_banks: string[]
+          region_code: string
+          wallets: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          currency: string
+          local_cards?: string[]
+          online_banks?: string[]
+          pos_banks?: string[]
+          region_code: string
+          wallets?: string[]
+        }
+        Update: {
+          country_code?: string
+          currency?: string
+          local_cards?: string[]
+          online_banks?: string[]
+          pos_banks?: string[]
+          region_code?: string
+          wallets?: string[]
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -866,6 +897,17 @@ export type Database = {
         Returns: Json
       }
       create_payment_simulation_v2: {
+        Args: {
+          p_access_hash: string
+          p_draft: Json
+          p_id: string
+          p_rows: Json
+          p_target_hash?: string
+          p_target_id?: string
+        }
+        Returns: Json
+      }
+      create_payment_simulation_v3: {
         Args: {
           p_access_hash: string
           p_draft: Json
@@ -1091,6 +1133,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      simulation_global_quote: {
+        Args: { p_channel: string; p_country: string; p_currency: string }
+        Returns: Json
       }
       submit_merchant_application: {
         Args: {

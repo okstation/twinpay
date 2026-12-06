@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { currencyDecimals, marketSnapshot, resolveReportCurrency, rowsInCurrency } from "@/lib/global-regions";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { ArrowUpRight, BadgeDollarSign, CircleDollarSign, Download, Layers, ReceiptText, Undo2, WalletCards, type LucideIcon } from "lucide-react";
@@ -50,17 +51,19 @@ export function TransactionsPage() {
   const [detailOpen, setDetailOpen] = useState(false);
   const resize = (i: number, w: number) => setWidths((ws) => ws.map((x, j) => (j === i ? Math.max(48, w) : x)));
 
+  const currencies = [...new Set(data.orders.map(o => o.tx_currency))];
+  const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
+  const currency = resolveReportCurrency(currencies, chosenCurrency);
   const all: Row[] = data.orders.map((o) => { const tt = refundTotals(o.id, refunds); return { ...o, ...tt, status: orderStatus(o.tx_amount, tt) }; });
   const channels = Array.from(new Set(data.orders.map((o) => o.channel_code)));
   const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-CA") : "");
-  const rows = all.filter((o) =>
+  const rows = rowsInCurrency(all, currency, o => o.tx_currency).filter((o) =>
     (!search.from || day(o.created_at) >= search.from) && (!search.to || day(o.created_at) <= search.to) &&
     (!search.channel || o.channel_code === search.channel) && (!search.status || o.status === search.status) &&
     (!search.q || o.order_no === search.q.trim()) &&
     (!search.mno || (o.merchant_order_no ?? "").toLowerCase().includes(search.mno.toLowerCase())) &&
     (!search.uno || (o.upstream_order_no ?? "").includes(search.uno)));
 
-  const currency = data.orders[0]?.tx_currency ?? "SGD";
   const paid = rows.reduce((s, o) => s + o.tx_amount, 0);
   const refunded = rows.reduce((s, o) => s + o.refunded, 0);
   const stats: { key: TKey; icon: LucideIcon; tone: string; node: React.ReactNode }[] = [
@@ -82,10 +85,10 @@ export function TransactionsPage() {
 
   const exportCsv = () => {
     const csv = toCsv([
-      ["no", "platform_order_no", "status", "order_amount", "refund_amount", "merchant_name", "merchant_code", "channel", "merchant_order_no", "channel_order_no", "created_at", "outlet", "terminal_id", "fee", "net_amount", "notes", "currency", "merchant_rate", "service_fee_rate", "fixed_fee", "service_fee_amount"],
-      ...rows.map((o, i) => [i + 1, o.order_no, o.status, o.tx_amount.toFixed(2), o.refunded.toFixed(2), data.merchant.merchant_name, data.merchant.merchant_code, o.channel_code,
-        o.merchant_order_no ?? "", o.upstream_order_no ?? "", o.created_at ?? "", o.outlet_name ?? "", o.terminal_id ?? "", o.merchant_fee_amt.toFixed(2), o.merchant_net_amt.toFixed(2), o.remark ?? "", o.tx_currency,
-        (o.snap_merchant_rate * 100).toFixed(2) + "%", (o.snap_service_fee_rate * 100).toFixed(2) + "%", o.snap_fixed_fee.toFixed(2), o.service_fee_amt.toFixed(2)]),
+      ["no", "platform_order_no", "status", "order_amount", "refund_amount", "merchant_name", "merchant_code", "channel", "merchant_order_no", "channel_order_no", "created_at", "outlet", "terminal_id", "fee", "net_amount", "notes", "currency", "merchant_rate", "service_fee_rate", "fixed_fee", "service_fee_amount", "country", "region", "payment_mode", "payment_method", "pricing_version", "fixed_fee_currency"],
+      ...rows.map((o, i) => [i + 1, o.order_no, o.status, o.tx_amount.toFixed(currencyDecimals(o.tx_currency)), o.refunded.toFixed(currencyDecimals(o.tx_currency)), data.merchant.merchant_name, data.merchant.merchant_code, o.channel_code,
+        o.merchant_order_no ?? "", o.upstream_order_no ?? "", o.created_at ?? "", o.outlet_name ?? "", o.terminal_id ?? "", o.merchant_fee_amt.toFixed(4), o.merchant_net_amt.toFixed(4), o.remark ?? "", o.tx_currency,
+        (o.snap_merchant_rate * 100).toFixed(2) + "%", (o.snap_service_fee_rate * 100).toFixed(2) + "%", o.snap_fixed_fee.toFixed(4), o.service_fee_amt.toFixed(4), ...Object.values(marketSnapshot(o))]),
     ]);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
@@ -102,6 +105,7 @@ export function TransactionsPage() {
 
   return (
     <div className="space-y-4">
+      {currencies.length > 1 && <div className="flex flex-wrap gap-2" aria-label="交易币种">{currencies.map(c => <Button key={c} size="sm" variant={c === currency ? "default" : "outline"} aria-pressed={c === currency} onClick={() => setChosenCurrency(c)}>{c}</Button>)}</div>}
       <BentoCard>
         <form onSubmit={(e) => { e.preventDefault(); query(); }} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
           <div className="sm:col-span-2">{field(t("txTime"),
@@ -153,7 +157,7 @@ export function TransactionsPage() {
                   <td className="text-muted-foreground">{i + 1}</td>
                   <td className="font-medium text-foreground">{o.order_no}</td>
                   <td><span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium", STATUS_CLS[o.status])}>{t(`st${o.status}` as TKey)}</span></td>
-                  <td className="text-right text-foreground">{o.tx_amount.toFixed(2)}</td>
+                  <td className="text-right text-foreground">{o.tx_amount.toFixed(currencyDecimals(o.tx_currency))}</td>
                   <td className={cn("text-right", o.refunded + o.refunding > 0 ? "text-destructive" : "text-muted-foreground")}>{(o.refunded + o.refunding).toFixed(2)}</td>
                   <td className="text-foreground" title={data.merchant.merchant_name}>{data.merchant.merchant_name}</td>
                   <td className="text-muted-foreground">{data.merchant.merchant_code}</td>
@@ -193,7 +197,9 @@ export function TransactionsPage() {
               [t("txMerchantCode"), data.merchant.merchant_code],
               [t("txOrderStatus"), t(`st${selectedOrder.status}` as TKey)],
               [t("channel"), selectedOrder.channel_code],
-              [t("txOrderAmt"), `${selectedOrder.tx_amount.toFixed(2)} ${selectedOrder.tx_currency}`],
+              ["收款国家", marketSnapshot(selectedOrder).country || "—"],
+              ["收款方式", selectedOrder.terminal_type === "POS" ? "线下 POS" : "线上"],
+              [t("txOrderAmt"), `${selectedOrder.tx_amount.toFixed(currencyDecimals(selectedOrder.tx_currency))} ${selectedOrder.tx_currency}`],
               [t("txRefundAmt"), `${(selectedOrder.refunded + selectedOrder.refunding).toFixed(2)} ${selectedOrder.tx_currency}`],
               [t("txUpstreamNo"), selectedOrder.upstream_order_no],
               [t("txTime"), fmtTime(selectedOrder.created_at)],

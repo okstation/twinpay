@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { currencyDecimals, marketSnapshot, resolveReportCurrency, rowsInCurrency } from "@/lib/global-regions";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { Download, Info, Search } from "lucide-react";
@@ -23,7 +25,8 @@ const STATUS: Record<string, { key: TKey; cls: string; dot: string }> = {
 
 function RefundBadge({ status, onDark = false }: { status: string; onDark?: boolean }) {
   const { t } = useI18n();
-  const s = STATUS[status] ?? STATUS["PROCESSING"]!;
+  const s = STATUS[status] ?? STATUS["PROCESSING"];
+  if (!s) return null;
   return (
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium", onDark ? "bg-ink-foreground/10 text-ink-foreground/90" : s.cls)}>
       <span className={cn("size-1.5 rounded-full", onDark ? "bg-ink-foreground/80" : s.dot)} />{t(s.key)}
@@ -33,9 +36,9 @@ function RefundBadge({ status, onDark = false }: { status: string; onDark?: bool
 
 function downloadRefundsCsv(rows: Refund[]) {
   const csv = toCsv([
-    ["refund_no", "original_order_no", "created_at", "completed_at", "currency", "original_amount", "refund_amount", "fee_returned", "net_deducted", "reason", "status"],
-    ...rows.map((r) => [r.refund_no, r.original_order_no, r.created_at ?? "", r.completed_at ?? "", r.currency, r.original_amount.toFixed(2),
-      r.refund_amount.toFixed(2), r.fee_refund_amt.toFixed(4), r.net_deduct_amt.toFixed(4), r.reason, r.status]),
+    ["refund_no", "original_order_no", "created_at", "completed_at", "currency", "original_amount", "refund_amount", "fee_returned", "net_deducted", "reason", "status", "country", "payment_mode", "channel"],
+    ...rows.map((r) => [r.refund_no, r.original_order_no, r.created_at ?? "", r.completed_at ?? "", r.currency, r.original_amount.toFixed(currencyDecimals(r.currency)),
+      r.refund_amount.toFixed(currencyDecimals(r.currency)), r.fee_refund_amt.toFixed(4), r.net_deduct_amt.toFixed(4), r.reason, r.status, marketSnapshot(r).country, marketSnapshot(r).mode, marketSnapshot(r).method]),
   ]);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
@@ -46,7 +49,7 @@ function downloadRefundsCsv(rows: Refund[]) {
 
 export function RefundsPage() {
   const { t } = useI18n();
-  const { data: refunds } = useSuspenseQuery(useMerchantRefundsOptions());
+  const { data: allRefunds } = useSuspenseQuery(useMerchantRefundsOptions());
   const { data: dash } = useSuspenseQuery(useMerchantDashboardOptions());
   const search = route.useSearch();
   const navigate = route.useNavigate();
@@ -55,6 +58,10 @@ export function RefundsPage() {
   // Keeps the last opened refund so the card still shows its content while it fades out.
   const [shown, setShown] = useState<Refund | null>(null);
 
+  const currencies = [...new Set(dash.orders.map(o => o.tx_currency))];
+  const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
+  const currency = resolveReportCurrency(currencies, chosenCurrency);
+  const refunds = rowsInCurrency(allRefunds, currency, r => r.currency);
   const needle = search.q?.toLowerCase();
   const rows = refunds.filter((r) =>
     (!needle || r.refund_no.toLowerCase().includes(needle) || r.original_order_no.toLowerCase().includes(needle)) &&
@@ -62,7 +69,7 @@ export function RefundsPage() {
 
   const ok = refunds.filter((r) => r.status === "SUCCESS");
   const refunded = ok.reduce((s, r) => s + r.refund_amount, 0);
-  const gmv = dash.orders.reduce((s, o) => s + o.tx_amount, 0);
+  const gmv = rowsInCurrency(dash.orders, currency, o => o.tx_currency).reduce((s, o) => s + o.tx_amount, 0);
   const processing = refunds.filter((r) => r.status === "PROCESSING");
 
   const setFilter = (key: "q" | "status", value: string | undefined) =>
@@ -70,14 +77,15 @@ export function RefundsPage() {
 
   const stats = [
     { label: t("rfTotalCount"), node: <p className="text-3xl font-bold tabular-nums text-foreground">{refunds.length}</p> },
-    { label: t("rfTotalAmt"), node: <Money value={refunded} currency="SGD" size="md" /> },
-    { label: t("rfFeeBack"), node: <Money value={ok.reduce((s, r) => s + r.fee_refund_amt, 0)} currency="SGD" size="md" /> },
-    { label: `${t("rfProcessing")} · ${processing.length}`, node: <Money value={processing.reduce((s, r) => s + r.refund_amount, 0)} currency="SGD" size="md" /> },
+    { label: t("rfTotalAmt"), node: <Money value={refunded} currency={currency} size="md" /> },
+    { label: t("rfFeeBack"), node: <Money value={ok.reduce((s, r) => s + r.fee_refund_amt, 0)} currency={currency} size="md" /> },
+    { label: `${t("rfProcessing")} · ${processing.length}`, node: <Money value={processing.reduce((s, r) => s + r.refund_amount, 0)} currency={currency} size="md" /> },
     { label: t("rfRate"), node: <p className="text-3xl font-bold tabular-nums text-foreground">{gmv ? ((refunded / gmv) * 100).toFixed(2) : "0.00"}<span className="text-lg text-muted-foreground">%</span></p> },
   ];
 
   return (
     <div className="space-y-4">
+      {currencies.length > 1 && <div className="flex flex-wrap gap-2" aria-label="退款币种">{currencies.map(c => <Button key={c} size="sm" variant={c === currency ? "default" : "outline"} aria-pressed={c === currency} onClick={() => setChosenCurrency(c)}>{c}</Button>)}</div>}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         {stats.map((s) => (
           <BentoCard key={s.label} className="p-5"><p className="mb-3 text-[11px] text-muted-foreground">{s.label}</p>{s.node}</BentoCard>
@@ -95,8 +103,8 @@ export function RefundsPage() {
               <span className="mr-1 text-[11px] text-muted-foreground">{t("status")}</span>
               {[{ v: "", label: t("allStatus") }, ...Object.entries(STATUS).map(([v, s]) => ({ v, label: t(s.key) }))].map((o) => {
                 const active = (search.status ?? "") === o.v;
-                return <button key={o.v || "all"} aria-pressed={active} onClick={() => setFilter("status", o.v || undefined)}
-                  className={cn("rounded-full px-3 py-1 text-xs font-medium", active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>{o.label}</button>;
+                return <Button variant="ghost" size="sm" key={o.v || "all"} aria-pressed={active} onClick={() => setFilter("status", o.v || undefined)}
+                  className={cn("rounded-full px-3 py-1 text-xs font-medium", active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>{o.label}</Button>;
               })}
             </div>
           </div>
@@ -122,8 +130,8 @@ export function RefundsPage() {
                 <tr key={r.id} onClick={() => { setShown(r); setSelected(r); }} className="cursor-pointer border-b border-border/60 hover:bg-muted/50">
                   <td className="py-3"><span className="block text-xs text-muted-foreground">{fmtTime(r.created_at)}</span><span className="font-medium text-foreground">{r.refund_no}</span></td>
                   <td className="py-3 text-muted-foreground">{r.original_order_no}</td>
-                  <td className="py-3 text-right text-foreground">{r.original_amount.toFixed(2)} <span className="text-xs text-muted-foreground">{r.currency}</span></td>
-                  <td className="py-3 text-right font-bold text-destructive">−{r.refund_amount.toFixed(2)}
+                  <td className="py-3 text-right text-foreground">{r.original_amount.toFixed(currencyDecimals(r.currency))} <span className="text-xs text-muted-foreground">{r.currency}</span></td>
+                  <td className="py-3 text-right font-bold text-destructive">−{r.refund_amount.toFixed(currencyDecimals(r.currency))}
                     <span className="block text-[11px] font-normal text-muted-foreground">{t(r.refund_amount >= r.original_amount ? "rfFull" : "rfPartial")}</span></td>
                   <td className="py-3 text-right text-success">{r.status === "FAILED" ? "—" : `+${r.fee_refund_amt.toFixed(2)}`}
                     <span className="block text-[11px] text-muted-foreground">{r.status === "FAILED" ? "" : `${((r.refund_amount / r.original_amount) * 100).toFixed(0)}%`}</span></td>
@@ -155,8 +163,10 @@ function Detail({ r }: { r: Refund }) {
   const pct = (r.refund_amount / r.original_amount) * 100;
   const lines: [string, string][] = [
     [t("rfOrigNo"), r.original_order_no],
-    [t("rfOrigAmt"), `${r.original_amount.toFixed(2)} ${r.currency}`],
-    [t("rfAmt"), `−${r.refund_amount.toFixed(2)} (${pct.toFixed(0)}%)`],
+    ["收款国家", marketSnapshot(r).country || "—"],
+    ["收款方式", marketSnapshot(r).mode === "POS" ? "线下 POS" : "线上"],
+    [t("rfOrigAmt"), `${r.original_amount.toFixed(currencyDecimals(r.currency))} ${r.currency}`],
+    [t("rfAmt"), `−${r.refund_amount.toFixed(currencyDecimals(r.currency))} (${pct.toFixed(0)}%)`],
     [t("rfFee"), failed ? "—" : `+${r.fee_refund_amt.toFixed(2)}`],
     [t("rfDeduct"), failed ? "0.00" : `−${r.net_deduct_amt.toFixed(2)}`],
     [t("rfApplied"), fmtTime(r.created_at)],

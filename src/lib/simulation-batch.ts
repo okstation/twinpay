@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GLOBAL_CURRENCIES, getCountry, eligibleChannels, currencyDecimals } from "./global-regions";
 
 export const SIMULATION_CHANNELS = ["PayNow QR", "Alipay+", "WeChat Pay", "云闪付", "Visa / Mastercard"] as const;
 export const simulationDraftSchema = z.object({
@@ -12,15 +13,17 @@ export const simulationDraftSchema = z.object({
   accountName: z.string().trim().min(1).max(160),
   accountNo: z.string().trim().min(1).max(60),
   swift: z.string().trim().max(30),
-  currency: z.enum(["SGD", "USD", "CNY", "HKD"]),
+  currency: z.enum(GLOBAL_CURRENCIES),
+  country: z.string().optional(),
+  paymentMode: z.enum(["ALL", "ONLINE", "POS"]).optional(),
   amountMode: z.enum(["fixed", "range"]),
   amountMin: z.number().finite().min(0.01).max(100000),
   amountMax: z.number().finite().min(0.01).max(100000),
   count: z.number().int().min(1).max(200),
   from: z.iso.date(),
   to: z.iso.date(),
-  channels: z.array(z.enum(SIMULATION_CHANNELS)).min(1).max(SIMULATION_CHANNELS.length),
-  channelCounts: z.record(z.enum(SIMULATION_CHANNELS), z.number().int().min(0).max(200)).optional(),
+  channels: z.array(z.string().min(1).max(80)).min(1).max(100),
+  channelCounts: z.record(z.string(), z.number().int().min(0).max(200)).optional(),
   refundCount: z.number().int().min(0).max(200).default(0),
   refundPercent: z.number().min(1).max(100).default(100),
   refundReason: z.string().trim().min(1).max(200).default("订单取消"),
@@ -30,14 +33,23 @@ export const simulationDraftSchema = z.object({
   if (data.channels.length !== new Set(data.channels).size) ctx.addIssue({ code: "custom", path: ["channels"], message: "支付方式不能重复" });
   if (data.count < data.channels.length) ctx.addIssue({ code: "custom", path: ["count"], message: "笔数不能少于所选支付方式数量" });
   if (data.refundCount > data.count) ctx.addIssue({ code: "custom", path: ["refundCount"], message: "退款笔数不能超过收款笔数" });
+  if (data.country) {
+    if (!data.channelCounts || !data.paymentMode) ctx.addIssue({ code: "custom", path: ["channelCounts"], message: "请设置全球渠道笔数与收款方式" });
+    const c = getCountry(data.country);
+    const allowed = eligibleChannels(data.country, data.currency, data.paymentMode ?? "ALL").map(row => row.key);
+    if (!c || data.channels.some(key => !allowed.includes(key))) ctx.addIssue({ code: "custom", path: ["channels"], message: "渠道不支持该国家、币种或收款方式" });
+    const factor = 10 ** currencyDecimals(data.currency);
+    if ([data.amountMin, data.amountMax].some(value => Math.abs(value * factor - Math.round(value * factor)) > 0.00001)) ctx.addIssue({ code: "custom", path: ["amountMin"], message: "金额小数位不符合该币种" });
+  } else if (data.channels.some(key => !(SIMULATION_CHANNELS as readonly string[]).includes(key))) ctx.addIssue({ code: "custom", path: ["channels"], message: "请选择支持的支付渠道" });
   if (data.channelCounts) {
-    const total = SIMULATION_CHANNELS.reduce((sum, channel) => sum + (data.channelCounts?.[channel] ?? 0), 0);
-    if (total !== data.count || SIMULATION_CHANNELS.some(channel => data.channels.includes(channel) !== ((data.channelCounts?.[channel] ?? 0) > 0))) ctx.addIssue({ code: "custom", path: ["channelCounts"], message: "各渠道笔数必须与总笔数及所选渠道一致" });
+    const keys = data.country ? Object.keys(data.channelCounts) : [...SIMULATION_CHANNELS];
+    const total = Object.values(data.channelCounts).reduce((sum, value) => sum + value, 0);
+    if (total !== data.count || keys.some(channel => data.channels.includes(channel) !== ((data.channelCounts?.[channel] ?? 0) > 0))) ctx.addIssue({ code: "custom", path: ["channelCounts"], message: "各渠道笔数必须与总笔数及所选渠道一致" });
   }
 });
 
 export type SimulationDraft = z.infer<typeof simulationDraftSchema>;
-export type SimulationPreviewOrder = { sequence: number; amount: number; channel: typeof SIMULATION_CHANNELS[number]; currency: SimulationDraft["currency"]; createdAt: string; refundAmount: number };
+export type SimulationPreviewOrder = { sequence: number; amount: number; channel: string; country: string | null; mode: "ONLINE" | "POS"; currency: SimulationDraft["currency"]; createdAt: string; refundAmount: number };
 
 export function singaporeDate(now: Date): string {
   return new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -52,19 +64,22 @@ export function previewSimulation(input: SimulationDraft, seed: number, now: Dat
   if (end < start) throw new Error("不能生成未来收款");
   let state = seed >>> 0;
   const random = () => { state = (Math.imul(1664525, state) + 1013904223) >>> 0; return state / 4294967296; };
-  const low = Math.round(draft.amountMin * 100);
-  const high = draft.amountMode === "fixed" ? low : Math.round(draft.amountMax * 100);
-  const channelSequence = draft.channelCounts ? SIMULATION_CHANNELS.flatMap(channel => Array<typeof channel>(draft.channelCounts?.[channel] ?? 0).fill(channel)) : [];
+  const factor = 10 ** (draft.country ? currencyDecimals(draft.currency) : 2);
+  const low = Math.round(draft.amountMin * factor);
+  const high = draft.amountMode === "fixed" ? low : Math.round(draft.amountMax * factor);
+  const channelSequence = draft.channelCounts ? draft.channels.flatMap(channel => Array<typeof channel>(draft.channelCounts?.[channel] ?? 0).fill(channel)) : [];
   return Array.from({ length: draft.count }, (_, index) => {
     const channel = draft.channelCounts ? channelSequence[index] : draft.channels[index % draft.channels.length];
     if (!channel) throw new Error("请选择支付方式");
-    const amount = (low + Math.floor(random() * (high - low + 1))) / 100;
+    const amount = (low + Math.floor(random() * (high - low + 1))) / factor;
     return {
       sequence: index + 1,
       channel,
+      country: draft.country ?? null,
+      mode: channel.endsWith(" · POS") ? "POS" : "ONLINE",
       currency: draft.currency,
       amount,
-      refundAmount: index >= draft.count - draft.refundCount ? Math.max(0.01, Math.round(amount * draft.refundPercent) / 100) : 0,
+      refundAmount: index >= draft.count - draft.refundCount ? Math.max(1 / factor, Math.round(amount * draft.refundPercent / 100 * factor) / factor) : 0,
       createdAt: new Date(Math.round(start + (end - start) * ((index + random()) / draft.count))).toISOString(),
     };
   });

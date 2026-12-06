@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { resolveReportCurrency } from "@/lib/global-regions";
 import { useSimulation } from "@/lib/simulation-context";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CHANNELS, colorOf, dayKey } from "./channel-colors";
@@ -26,7 +29,9 @@ export function AgentBoard() {
   const c = L[lang];
   const { data } = useSuspenseQuery({ ...useAgentOverviewOptions(), refetchInterval: 15000 });
   const { active } = useSimulation();
-  const currency = active ? data.orders[0]?.tx_currency ?? "SGD" : "SGD";
+  const currencies = [...new Set(data.orders.map(o => o.tx_currency))];
+  const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
+  const currency = active ? resolveReportCurrency(currencies, chosenCurrency) : "SGD";
   const refunded = new Set(data.refundedOrderIds);
   const orders = data.orders.filter((o) => o.tx_currency === currency && !refunded.has(o.id));
   const now = new Date();
@@ -47,7 +52,7 @@ export function AgentBoard() {
     return { k, label: k.slice(5), gmv: sum(xs, (o) => o.tx_amount), earn: sum(xs, (o) => o.agent_profit_amt) };
   });
 
-  const channelCodes = [...new Set([...CHANNELS.map((x) => x.ch), ...orders.map((o) => o.channel_code)])];
+  const channelCodes = [...new Set([...(active ? [] : CHANNELS.map((x) => x.ch)), ...orders.map((o) => o.channel_code)])];
   const channelDays = days.map((d) => {
     const row: Record<string, number | string> = { label: d.label };
     for (const ch of channelCodes) row[ch] = sum(orders.filter((o) => byDay(o) === d.k && o.channel_code === ch), (o) => o.tx_amount);
@@ -78,6 +83,7 @@ export function AgentBoard() {
   const chDay = chIdx != null ? channelDays[chIdx] : undefined;
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+      {active && currencies.length > 1 && <div className="flex flex-wrap gap-2 md:col-span-4" aria-label="看板币种">{currencies.map(c => <Button key={c} size="sm" variant={c === currency ? "default" : "outline"} aria-pressed={c === currency} onClick={() => setChosenCurrency(c)}>{c}</Button>)}</div>}
       {kpis.map((s) => <BentoCard key={s.k} title={s.k}><Money value={s.v} currency={currency} size="md" /></BentoCard>)}
       <BentoCard title={c.orders}><p className="text-xl font-bold tabular-nums text-foreground">{orders.length.toLocaleString("en-US")} <span className="text-sm font-medium text-muted-foreground">{c.count}</span></p></BentoCard>
 

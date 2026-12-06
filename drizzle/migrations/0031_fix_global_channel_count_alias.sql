@@ -1,0 +1,1 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('public.create_payment_simulation_v3(uuid,text,jsonb,jsonb,uuid,text)'::regprocedure) INTO definition; definition:=replace(definition,'jsonb_array_elements(p_rows) r WHERE r->>','jsonb_array_elements(p_rows) counted_row WHERE counted_row->>'); EXECUTE definition; END $$;
