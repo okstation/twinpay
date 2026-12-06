@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GLOBAL_CURRENCIES, getCountry, eligibleChannels, currencyDecimals } from "./global-regions";
+import { GLOBAL_CURRENCIES, getCountry, eligibleChannels, currencyDecimals, type GlobalChannel } from "./global-regions";
 
 export const SIMULATION_CHANNELS = ["PayNow QR", "Alipay+", "WeChat Pay", "云闪付", "Visa / Mastercard"] as const;
 export const simulationDraftSchema = z.object({
@@ -65,6 +65,18 @@ export const simulationDraftSchema = z.object({
 
 export type SimulationDraft = z.infer<typeof simulationDraftSchema>;
 export type SimulationPreviewOrder = { sequence: number; amount: number; channel: string; country: string | null; mode: "ONLINE" | "POS"; currency: SimulationDraft["currency"]; createdAt: string; refundAmount: number };
+
+/** Project UI selections without mutating saved input; disabled groups never reach validation or generation. */
+export function activeSimulationDraft(draft: SimulationDraft, disabledGroups: readonly GlobalChannel["group"][]): SimulationDraft {
+  if (!draft.country || !draft.channelCounts) return draft;
+  const allowed = new Set(eligibleChannels(draft.country, draft.currency, draft.paymentMode ?? "ALL")
+    .filter(row => !disabledGroups.includes(row.group)).map(row => row.key));
+  const channelCounts = Object.fromEntries(Object.entries(draft.channelCounts).filter(([key]) => allowed.has(key)));
+  const channels = Object.keys(channelCounts).filter(key => (channelCounts[key] ?? 0) > 0);
+  return { ...draft, channelCounts, channels, count: Object.values(channelCounts).reduce((sum, n) => sum + n, 0),
+    ...(draft.channelPricing ? { channelPricing: Object.fromEntries(Object.entries(draft.channelPricing).filter(([key]) => channels.includes(key))) } : {}),
+  };
+}
 
 export function singaporeDate(now: Date): string {
   return new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
