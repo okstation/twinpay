@@ -865,6 +865,17 @@ export type Database = {
         }
         Returns: Json
       }
+      create_payment_simulation_v2: {
+        Args: {
+          p_access_hash: string
+          p_draft: Json
+          p_id: string
+          p_rows: Json
+          p_target_hash?: string
+          p_target_id?: string
+        }
+        Returns: Json
+      }
       create_refund: {
         Args: {
           p_amount: number

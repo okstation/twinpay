@@ -204,6 +204,13 @@
       "when": 1796562782539,
       "tag": "0028_restrict_simulation_table_access",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796563643282,
+      "tag": "0029_simulation_channel_refund_batches",
+      "breakpoints": true
     }
   ]
 }

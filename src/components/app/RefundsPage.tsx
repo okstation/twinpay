@@ -35,7 +35,7 @@ function downloadRefundsCsv(rows: Refund[]) {
   const csv = toCsv([
     ["refund_no", "original_order_no", "created_at", "completed_at", "currency", "original_amount", "refund_amount", "fee_returned", "net_deducted", "reason", "status"],
     ...rows.map((r) => [r.refund_no, r.original_order_no, r.created_at ?? "", r.completed_at ?? "", r.currency, r.original_amount.toFixed(2),
-      r.refund_amount.toFixed(2), r.fee_refund_amt.toFixed(2), r.net_deduct_amt.toFixed(2), r.reason, r.status]),
+      r.refund_amount.toFixed(2), r.fee_refund_amt.toFixed(4), r.net_deduct_amt.toFixed(4), r.reason, r.status]),
   ]);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
