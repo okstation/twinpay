@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getAgentOverview, getFeeChangeLogs, getMerchantDashboard, getMerchantRefunds } from "./merchant-data.functions";
+import { getPaymentSimulation } from "./payment-simulations.functions";
+import { useSimulation } from "./simulation-context";
 
 export const CURRENT_MERCHANT_CODE = "SG88001";
 
@@ -14,3 +16,20 @@ export const feeChangeLogsQuery = (merchantId: string) =>
 
 export const merchantRefundsQuery = (code: string) =>
   queryOptions({ queryKey: ["merchant-refunds", code], queryFn: () => getMerchantRefunds({ data: { code } }) });
+
+export function useMerchantDashboardOptions() {
+  const { active } = useSimulation();
+  return queryOptions({ queryKey: ["merchant-dashboard", active?.id ?? CURRENT_MERCHANT_CODE], queryFn: () => active ? getPaymentSimulation({ data: { id: active.id, token: active.token } }) : getMerchantDashboard({ data: { code: CURRENT_MERCHANT_CODE } }) });
+}
+export function useMerchantRefundsOptions() {
+  const { active } = useSimulation();
+  return queryOptions({ queryKey: ["merchant-refunds", active?.id ?? CURRENT_MERCHANT_CODE], queryFn: () => active ? Promise.resolve([] as Awaited<ReturnType<typeof getMerchantRefunds>>) : getMerchantRefunds({ data: { code: CURRENT_MERCHANT_CODE } }) });
+}
+export function useAgentOverviewOptions() {
+  const { active } = useSimulation();
+  return queryOptions({ queryKey: ["agent-overview", active?.id ?? "demo"], queryFn: async () => {
+    if (!active) return getAgentOverview();
+    const data = await getPaymentSimulation({ data: { id: active.id, token: active.token } });
+    return { merchants: [data.merchant], orders: data.orders, ledgers: data.ledgers, fees: data.fees, withdrawals: data.withdrawals, refundedOrderIds: [] as string[] };
+  } });
+}

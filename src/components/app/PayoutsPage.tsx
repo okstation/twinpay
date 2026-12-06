@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { useMerchantDashboardOptions } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BentoCard } from "./Card";
@@ -9,7 +9,7 @@ import { fmtTime } from "./shared";
 
 export function PayoutsPage() {
   const { t } = useI18n();
-  const { data } = useSuspenseQuery({ ...merchantDashboardQuery(CURRENT_MERCHANT_CODE), refetchInterval: 15_000 });
+  const { data } = useSuspenseQuery({ ...useMerchantDashboardOptions(), refetchInterval: 15_000 });
   const sgd = data.ledgers.find((l) => l.currency === "SGD");
   const markup = Math.max(0, ...data.fees.map((f) => f.fx_markup_rate));
   const bank = (data.merchant.settlement_bank ?? {}) as { bank_name?: string; account_no?: string };

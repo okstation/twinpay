@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { ArrowUpRight, BadgeDollarSign, CircleDollarSign, Download, Layers, ReceiptText, Undo2, WalletCards, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { useMerchantDashboardOptions, useMerchantRefundsOptions } from "@/lib/merchant-queries";
 import { orderStatus, refundTotals, type OrderStatus } from "@/lib/orders";
 import { toCsv } from "@/lib/split";
 import { useI18n, type TKey } from "@/lib/i18n";
@@ -39,8 +39,8 @@ const inputCls = "h-9 w-full rounded-lg border border-input bg-card px-3 text-sm
 
 export function TransactionsPage() {
   const { t } = useI18n();
-  const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
-  const { data: refunds } = useSuspenseQuery(merchantRefundsQuery(CURRENT_MERCHANT_CODE));
+  const { data } = useSuspenseQuery(useMerchantDashboardOptions());
+  const { data: refunds } = useSuspenseQuery(useMerchantRefundsOptions());
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const empty = { from: "", to: "", channel: "", status: "", q: "", mno: "", uno: "" };
@@ -60,14 +60,15 @@ export function TransactionsPage() {
     (!search.mno || (o.merchant_order_no ?? "").toLowerCase().includes(search.mno.toLowerCase())) &&
     (!search.uno || (o.upstream_order_no ?? "").includes(search.uno)));
 
+  const currency = data.orders[0]?.tx_currency ?? "SGD";
   const paid = rows.reduce((s, o) => s + o.tx_amount, 0);
   const refunded = rows.reduce((s, o) => s + o.refunded, 0);
   const stats: { key: TKey; icon: LucideIcon; tone: string; node: React.ReactNode }[] = [
-    { key: "txNet", icon: CircleDollarSign, tone: "bg-primary/10 text-primary", node: <Money value={paid - refunded} currency="SGD" size="md" /> },
-    { key: "txPaidAmt", icon: BadgeDollarSign, tone: "bg-success/10 text-success", node: <Money value={paid} currency="SGD" size="md" /> },
+    { key: "txNet", icon: CircleDollarSign, tone: "bg-primary/10 text-primary", node: <Money value={paid - refunded} currency={currency} size="md" /> },
+    { key: "txPaidAmt", icon: BadgeDollarSign, tone: "bg-success/10 text-success", node: <Money value={paid} currency={currency} size="md" /> },
     { key: "txPaidCount", icon: Layers, tone: "bg-info/10 text-info", node: <span className="text-xl font-bold tabular-nums text-foreground">{rows.length.toLocaleString("en-US")}</span> },
-    { key: "txRefunded", icon: Undo2, tone: "bg-destructive/10 text-destructive", node: <Money value={refunded} currency="SGD" size="md" /> },
-    { key: "txRefunding", icon: WalletCards, tone: "bg-warning/10 text-warning", node: <Money value={rows.reduce((s, o) => s + o.refunding, 0)} currency="SGD" size="md" /> },
+    { key: "txRefunded", icon: Undo2, tone: "bg-destructive/10 text-destructive", node: <Money value={refunded} currency={currency} size="md" /> },
+    { key: "txRefunding", icon: WalletCards, tone: "bg-warning/10 text-warning", node: <Money value={rows.reduce((s, o) => s + o.refunding, 0)} currency={currency} size="md" /> },
     { key: "txRefundOrders", icon: ReceiptText, tone: "bg-chart-1/10 text-chart-1", node: <span className="text-xl font-bold tabular-nums text-foreground">{rows.filter((o) => o.refunded + o.refunding > 0).length}</span> },
   ];
 

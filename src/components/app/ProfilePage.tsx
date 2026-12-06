@@ -1,9 +1,10 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useState } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { BadgeCheck, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { useMerchantDashboardOptions, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,9 +13,10 @@ import { BentoCard } from "./Card";
 
 
 export function ProfilePage() {
+  const { active } = useSimulation();
   const { t } = useI18n();
   const qc = useQueryClient();
-  const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const { data } = useSuspenseQuery(useMerchantDashboardOptions());
   const m = data.merchant;
   const [editPhone, setEditPhone] = useState(false);
   const [phone, setPhone] = useState(m.contact_phone.replace(/^\+65\s?/, ""));
@@ -22,6 +24,7 @@ export function ProfilePage() {
 
   const savePhone = useMutation({
     mutationFn: async () => {
+      if (active) throw new Error("模拟商户不可修改原演示数据");
       const digits = phone.replace(/\D/g, "");
       const { error } = await supabase.rpc("update_merchant_phone", { p_merchant_code: CURRENT_MERCHANT_CODE, p_phone: `+65 ${digits.slice(0, 4)} ${digits.slice(4)}` });
       if (error) throw error;
@@ -60,7 +63,7 @@ export function ProfilePage() {
             </form>
           ) : (
             <span className="inline-flex items-center gap-2">{m.contact_phone}
-              <button onClick={() => setEditPhone(true)} aria-label={`${t("edit")} ${t("phone")}`} className="text-muted-foreground hover:text-foreground"><Pencil className="size-3.5" /></button>
+              <button disabled={!!active} onClick={() => setEditPhone(true)} aria-label={`${t("edit")} ${t("phone")}`} className="text-muted-foreground hover:text-foreground"><Pencil className="size-3.5" /></button>
             </span>
           ))}
         </dl>

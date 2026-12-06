@@ -1,3 +1,4 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, Clock, Loader2 } from "lucide-react";
@@ -31,6 +32,7 @@ export function FxDrawer({ open, onOpenChange, ...props }: FxProps & { open: boo
 export function FxForm({ available, markup, bank, onDone }: FxProps & { onDone?: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const { active } = useSimulation();
   const [amount, setAmount] = useState("1000");
   const [target, setTarget] = useState<FxTarget>("SGD");
   const [left, setLeft] = useState(60);
@@ -48,6 +50,7 @@ export function FxForm({ available, markup, bank, onDone }: FxProps & { onDone?:
 
   const m = useMutation({
     mutationFn: async () => {
+      if (active) throw new Error("模拟资金不能发起真实提现");
       const { data, error } = await supabase.rpc("create_withdrawal", { p_merchant_code: CURRENT_MERCHANT_CODE, p_source_amount: src, p_target_currency: target });
       if (error) throw error;
       return data;
@@ -103,7 +106,7 @@ export function FxForm({ available, markup, bank, onDone }: FxProps & { onDone?:
             </div>
           </div>
           {left > 0 ? (
-            <Button className="w-full" size="lg" disabled={src <= 0 || tooMuch || m.isPending} onClick={() => m.mutate()}>
+            <Button className="w-full" size="lg" disabled={!!active || src <= 0 || tooMuch || m.isPending} onClick={() => m.mutate()}>
               {m.isPending && <Loader2 className="animate-spin" />}{tooMuch ? t("insufficient") : t("confirmPayout")}
             </Button>
           ) : (

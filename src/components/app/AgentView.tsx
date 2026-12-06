@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { agentOverviewQuery } from "@/lib/merchant-queries";
+import { useAgentOverviewOptions } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { BentoCard } from "./Card";
 import { Money } from "./Money";
@@ -7,7 +7,7 @@ import { agentFinancials, currencyTotals } from "@/lib/agent-financials";
 
 export function AgentView() {
   const { t, lang } = useI18n();
-  const { data } = useSuspenseQuery(agentOverviewQuery());
+  const { data } = useSuspenseQuery(useAgentOverviewOptions());
   const names = new Map(data.merchants.map((m) => [m.id, m.merchant_name]));
   const { gmv, feeProfit, fxProfit, netProfit } = agentFinancials(data.orders, data.withdrawals);
   const foreignVolumes = currencyTotals(data.orders.filter(o => o.tx_currency !== "SGD"), o => o.tx_currency, o => o.tx_amount);

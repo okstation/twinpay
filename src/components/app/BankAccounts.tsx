@@ -1,10 +1,11 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Check, Landmark, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { bankAccounts, selectedBank, type BankAccount } from "@/lib/bank-accounts";
-import { CURRENT_MERCHANT_CODE, merchantDashboardQuery } from "@/lib/merchant-queries";
+import { CURRENT_MERCHANT_CODE, useMerchantDashboardOptions } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,9 +16,10 @@ const BANKS = ["DBS Bank Singapore", "OCBC Bank", "UOB"];
 type Editor = { mode: "add" } | { mode: "edit"; bank: BankAccount };
 
 export function BankPage() {
+  const { active } = useSimulation();
   const { t } = useI18n();
   const qc = useQueryClient();
-  const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const { data } = useSuspenseQuery(useMerchantDashboardOptions());
   const accounts = bankAccounts(data.merchant.settlement_bank);
   const [selectedId, setSelectedId] = useState("");
   const bank = selectedBank(accounts, selectedId);
@@ -26,6 +28,7 @@ export function BankPage() {
   const refresh = async () => { await qc.invalidateQueries({ queryKey: ["merchant-dashboard"] }); };
   const remove = useMutation({
     mutationFn: async (account: BankAccount) => {
+      if (active) throw new Error("模拟商户不可修改原演示数据");
       const { error } = await supabase.rpc("manage_settlement_bank_account", { p_merchant_code: CURRENT_MERCHANT_CODE, p_action: "delete", p_account_id: account.id });
       if (error) throw error;
     },
@@ -38,7 +41,7 @@ export function BankPage() {
     <section className="overflow-hidden rounded-2xl bg-card shadow-soft">
       <header className="flex items-center justify-between px-6 py-5">
         <div className="flex items-center gap-3"><Landmark className="size-5 text-muted-foreground" /><h2 className="font-semibold text-foreground">{t("bankAccountList")}</h2><span className="text-sm tabular-nums text-muted-foreground">{accounts.length}</span></div>
-        <Button onClick={() => setEditor({ mode: "add" })}><Plus />{t("addBankAccount")}</Button>
+        <Button disabled={!!active} onClick={() => setEditor({ mode: "add" })}><Plus />{t("addBankAccount")}</Button>
       </header>
       {bank ? <div className="grid min-h-[380px] grid-cols-[minmax(300px,0.85fr)_minmax(420px,1.15fr)]">
         <div className="p-5">
@@ -57,7 +60,7 @@ export function BankPage() {
         <div className="min-w-0 px-7 py-6">
           <div className="mb-6 flex items-center justify-between gap-4">
             <h3 className="font-semibold text-foreground">{t("accountDetails")}</h3>
-            <div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setEditor({ mode: "edit", bank })}><Pencil />{t("edit")}</Button><Button variant="ghost" size="icon" aria-label={t("deleteBankAccount")} title={t("deleteBankAccount")} onClick={() => setDeleting(bank)} className="text-destructive hover:text-destructive"><Trash2 /></Button></div>
+            <div className="flex items-center gap-2"><Button disabled={!!active} variant="outline" size="sm" onClick={() => setEditor({ mode: "edit", bank })}><Pencil />{t("edit")}</Button><Button disabled={!!active} variant="ghost" size="icon" aria-label={t("deleteBankAccount")} title={t("deleteBankAccount")} onClick={() => setDeleting(bank)} className="text-destructive hover:text-destructive"><Trash2 /></Button></div>
           </div>
           <dl className="divide-y divide-border">{details.map(([label, value]) => <div key={label} className="grid grid-cols-[120px_minmax(0,1fr)] gap-5 py-4 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="break-words font-medium tabular-nums text-foreground">{value || "—"}</dd></div>)}</dl>
         </div>
@@ -77,10 +80,12 @@ export function BankPage() {
 
 function BankEditor({ editor, onClose, onSaved }: { editor: Editor; onClose: () => void; onSaved: (id: string) => Promise<void> }) {
   const { t } = useI18n();
+  const { active } = useSimulation();
   const bank = editor.mode === "edit" ? editor.bank : undefined;
   const [bankName, setBankName] = useState(bank?.bank_name ?? BANKS[0] ?? "");
   const save = useMutation({
     mutationFn: async (form: FormData) => {
+      if (active) throw new Error("模拟商户不可修改原演示数据");
       const accountNo = String(form.get("accountNo") ?? "").trim();
       const { data, error } = await supabase.rpc("manage_settlement_bank_account", {
         p_merchant_code: CURRENT_MERCHANT_CODE, p_action: editor.mode, p_account_id: bank?.id ?? "",

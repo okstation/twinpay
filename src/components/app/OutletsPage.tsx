@@ -1,9 +1,10 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Globe, Loader2, MonitorSmartphone, Plus, Store } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { merchantDashboardQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { useMerchantDashboardOptions, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,9 +16,10 @@ import { BentoCard } from "./Card";
 type Outlet = { outlet: string; pos_sn?: string; domain?: string };
 
 export function OutletsPage() {
+  const { active } = useSimulation();
   const { t } = useI18n();
   const qc = useQueryClient();
-  const { data } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const { data } = useSuspenseQuery(useMerchantDashboardOptions());
   const outlets = (Array.isArray(data.merchant.outlets_and_terminals) ? data.merchant.outlets_and_terminals : []) as Outlet[];
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"POS" | "ONLINE">("POS");
@@ -29,6 +31,7 @@ export function OutletsPage() {
 
   const add = useMutation({
     mutationFn: async (f: FormData) => {
+      if (active) throw new Error("模拟商户不可修改原演示数据");
       const term = String(f.get("term") ?? "").trim();
       const { error } = await supabase.rpc("add_outlet", {
         p_merchant_code: CURRENT_MERCHANT_CODE, p_outlet: String(f.get("outlet") ?? ""),
@@ -42,7 +45,7 @@ export function OutletsPage() {
   const onSubmit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); add.mutate(new FormData(e.currentTarget)); };
 
   return (
-    <BentoCard title={t("navOutlets")} action={<Button size="sm" onClick={() => setOpen(true)}><Plus />{t("addOutlet")}</Button>}>
+    <BentoCard title={t("navOutlets")} action={<Button disabled={!!active} size="sm" onClick={() => setOpen(true)}><Plus />{t("addOutlet")}</Button>}>
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {outlets.map((o, i) => {
           const s = stats(o);

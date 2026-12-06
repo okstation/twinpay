@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Suspense, useEffect, useState } from "react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { agentOverviewQuery, merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { useMerchantDashboardOptions } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { TopNav } from "@/components/app/TopNav";
 import { SideNav, type View, type MerchantPage } from "@/components/app/SideNav";
@@ -32,7 +32,10 @@ import { BankPage } from "@/components/app/ProfilePage";
 import { WelcomePage } from "@/components/app/WelcomePage";
 import { dashboardPage } from "@/lib/dashboard-navigation";
 import { showPortal } from "@/lib/auth-portal";
-import { SIMULATED_PAYMENT } from "@/lib/payment-simulation";
+import { PaymentSimulationPanel } from "@/components/app/PaymentSimulationPanel";
+import { SimulationProvider, useSimulation } from "@/lib/simulation-context";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { demo?: boolean; view?: View; page?: MerchantPage; q?: string; channel?: string; terminal?: string; status?: string; from?: string; to?: string; mno?: string; uno?: string } =>
@@ -46,12 +49,6 @@ export const Route = createFileRoute("/")({
       ...(typeof search["status"] === "string" ? { status: search["status"] } : {}),
       ...Object.fromEntries((["from", "to", "mno", "uno"] as const).filter((k) => typeof search[k] === "string").map((k) => [k, search[k] as string])),
     }),
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(merchantDashboardQuery(CURRENT_MERCHANT_CODE)),
-      context.queryClient.ensureQueryData(agentOverviewQuery()),
-      context.queryClient.ensureQueryData(merchantRefundsQuery(CURRENT_MERCHANT_CODE)),
-    ]),
   head: () => ({
     meta: [
       { title: "TwinPay — 新加坡收单分账结算平台" },
@@ -62,12 +59,26 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Dashboard,
+  component: DashboardGate,
 });
+
+function DashboardGate() {
+  const account = useAccountAccess();
+  const search = Route.useSearch();
+  if (!account.checking && showPortal(account.signedIn, !!search.demo || !!search.view || !!search.page)) return <WelcomePage />;
+  if (account.checking && !search.demo && !search.view && !search.page) return <div className="min-h-screen bg-auth-canvas" />;
+  return <SimulationProvider><SimulationReady /></SimulationProvider>;
+}
+function SimulationReady() {
+  const { ready } = useSimulation();
+  if (!ready) return <div className="min-h-screen bg-background" />;
+  return <Suspense fallback={<div className="grid min-h-screen place-content-center bg-background text-sm text-muted-foreground">正在加载商户…</div>}><Dashboard /></Suspense>;
+}
 
 function Dashboard() {
   const { t, lang } = useI18n();
-  const [merchantData] = Route.useLoaderData();
+  const { data: merchantData } = useSuspenseQuery(useMerchantDashboardOptions());
+  const simulation = useSimulation();
   const account = useAccountAccess();
   const c = accountCopy[lang];
   const search = Route.useSearch();
@@ -78,26 +89,9 @@ function Dashboard() {
   const qc = useQueryClient();
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [simulationOpen, setSimulationOpen] = useState(false);
   useEffect(() => setReady(true), []);
 
-  const sim = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.rpc("simulate_payment", SIMULATED_PAYMENT);
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: (o) => {
-      void qc.invalidateQueries({ queryKey: ["merchant-dashboard"] });
-      void qc.invalidateQueries({ queryKey: ["agent-overview"] });
-      toast.success(`${t("received")} · Alipay+ ${o.tx_amount.toFixed(2)} SGD`, {
-        description: `${t("fee")} ${o.merchant_fee_amt.toFixed(2)} · ${t("net")} ${o.merchant_net_amt.toFixed(2)} SGD → ${t("pending")}`,
-      });
-    },
-    onError: () => toast.error("Simulation failed, please retry"),
-  });
-
-  if (!account.checking && showPortal(account.signedIn, !!search.demo || !!search.view || !!search.page)) return <WelcomePage />;
-  if (account.checking && !search.demo && !search.view && !search.page) return <div className="min-h-screen bg-auth-canvas" />;
 
   return (
     <div className="min-h-screen bg-background" data-ready={ready ? "true" : undefined}>
@@ -106,23 +100,27 @@ function Dashboard() {
       <div className="mx-auto flex max-w-[1600px]">
         <SideNav view={view} page={page as MerchantPage} merchantName={merchantData.merchant.merchant_name} uen={merchantData.merchant.uen_number ?? "—"} />
         <main className="mx-auto min-w-0 max-w-[1280px] flex-1 px-4 pb-32 pt-5 md:px-5 md:pt-8 lg:px-8">
+          {simulation.simulations.length > 0 && <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-border pb-4"><Label htmlFor="active-simulation" className="text-xs text-muted-foreground">当前商户</Label><select id="active-simulation" aria-label="当前商户" className="h-9 min-w-0 max-w-full flex-1 rounded-lg border border-input bg-card px-3 text-sm sm:max-w-sm" value={simulation.active?.id ?? "demo"} onChange={event => simulation.select(event.target.value === "demo" ? null : event.target.value)}><option value="demo">原演示商户 · SG88001</option>{simulation.simulations.map(item => <option key={item.id} value={item.id}>{item.name} · {item.code}</option>)}</select><span className="text-xs font-medium text-info">{simulation.active ? "独立模拟数据" : "原演示数据"}</span>{simulation.active && <Button variant="ghost" size="sm" className="rounded-full" onClick={() => simulation.select(null)}>退出模拟商户</Button>}</div>}
+          <div key={simulation.active?.id ?? "demo"}>
           <h1 className="mb-5 text-xl md:mb-7 md:text-2xl font-semibold text-foreground">
             {page === "onboarding" ? onboardingCopy[lang].title : page === "admins" ? c.admins : page === "bank" ? t("navBank") : page === "profile" ? c.information : page === "api" ? c.api : view === "agent" ? t(page === "board" ? "agentBoard" : page === "merchants" ? "merchantsPricing" : page === "settlement" ? "settlement" : page === "settings" ? "backendSettings" : page === "cashier" ? "cashier" : "profit") : t(({ transactions: "navTx", payouts: "navPayout", outlets: "navOutlets", refunds: "navRefunds", api: "navApi" } as const)[page as "transactions"] ?? "navDashboard")}
           </h1>
           {!allowed ? <AccountAccessNotice {...(account.isError ? { retry: () => void account.refetch() } : {})} /> : page === "admins" ? <AccountSettings platform /> : view === "agent" ? (page === "board" ? <AgentBoard /> : page === "merchants" ? <AgentMerchants /> : page === "onboarding" ? <AgentOnboarding /> : page === "settlement" ? <AgentSettlement /> : page === "settings" ? <AgentSettings /> : page === "cashier" ? <AgentCashier /> : <AgentView />) : page === "transactions" ? <TransactionsPage /> : page === "payouts" ? <PayoutsPage /> : page === "bank" ? <BankPage /> : page === "profile" ? <AccountInformation /> : page === "outlets" ? <OutletsPage /> : page === "refunds" ? <RefundsPage /> : page === "api" ? <><p className="mb-4 border-l-2 border-warning pl-3 text-sm text-muted-foreground">{c.demoApi}</p><ApiKeysPage /></> : <MerchantDashboard />}
+          </div>
         </main>
       </div>
+      <PaymentSimulationPanel open={simulationOpen} onOpenChange={setSimulationOpen} merchant={merchantData.merchant} />
       <Dock
         view={view}
         onView={(v) => navigate({ search: v === "agent" ? { view: "agent", demo: true } : { demo: true } })}
-        onSimulate={() => sim.mutate()}
+        onSimulate={() => setSimulationOpen(true)}
         onSignOut={async () => {
           const result = await supabase.auth.signOut();
           if (result.error) { toast.error(lang === "en" ? "Sign out failed. Try again." : "退出未完成，请重试。"); return; }
           await qc.cancelQueries(); qc.clear();
           await navigate({ to: "/login", search: {}, replace: true });
         }}
-        simulating={sim.isPending}
+        simulating={false}
       />
     </div>
   );

@@ -57,7 +57,7 @@ use the editor.
 
 - Use ceramic-app surface/shadow tokens and a card-surface floating sidebar with a semantic outline/shadow; contained navigation keeps desktop menus visually grouped without diffuse shadows.
 - Animate the sidebar selection with a scoped Motion shared layout and reduced-motion support; keep navigation ordering and access filtering independent of animation.
-- Keep the dock simulation request in payment-simulation with fixed demo inputs; database RPCs remain the only source of fee calculations and ledger writes.
+- Dock simulations use private isolated datasets and database fee math, never live ledgers.
 - Overview trends use actual daily payment totals, not invented balance history.
 - Agent reports normalize FX snapshots to SGD using original base rates and keep pending totals by currency to prevent invalid sums.
 

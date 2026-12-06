@@ -4,7 +4,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { ArrowUpRight, ArrowRight, ShieldCheck, Wallet, Clock3, LockKeyhole, CircleCheck, Receipt, RotateCcw } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { CHANNELS, colorOf, dayKey } from "./channel-colors";
-import { merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { useMerchantDashboardOptions, useMerchantRefundsOptions } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -20,9 +20,9 @@ export function MerchantDashboard() {
   const { t, lang } = useI18n();
   const en = lang === "en";
   const navigate = route.useNavigate();
-  const { data } = useSuspenseQuery({ ...merchantDashboardQuery(CURRENT_MERCHANT_CODE), refetchInterval: 15000 });
-  const { data: refunds } = useSuspenseQuery({ ...merchantRefundsQuery(CURRENT_MERCHANT_CODE), refetchInterval: 15000 });
-  const [currency, setCurrency] = useState("SGD");
+  const { data } = useSuspenseQuery({ ...useMerchantDashboardOptions(), refetchInterval: 15000 });
+  const { data: refunds } = useSuspenseQuery({ ...useMerchantRefundsOptions(), refetchInterval: 15000 });
+  const [currency, setCurrency] = useState(data.orders[0]?.tx_currency ?? "SGD");
   const [fxOpen, setFxOpen] = useState(false);
   const ledger = data.ledgers.find((l) => l.currency === currency);
   const sgd = data.ledgers.find((l) => l.currency === "SGD");
@@ -65,7 +65,7 @@ export function MerchantDashboard() {
           <div className="flex items-center justify-between gap-4">
             <p className="flex items-center gap-2 text-base font-medium text-foreground"><Wallet className="size-5 text-muted-foreground" />{en ? "Available balance" : "可提现余额"}</p>
             <div role="group" aria-label={en ? "Balance currency" : "余额币种"} className="flex items-center gap-1 rounded-full bg-muted/60 p-1">
-              {["SGD", "USD"].map(c => <Button key={c} variant="ghost" size="sm" aria-pressed={currency === c} onClick={() => setCurrency(c)} className={cn("h-7 rounded-full px-3 text-xs", currency === c ? "bg-card text-foreground shadow-soft hover:bg-card" : "text-muted-foreground")}>{c}</Button>)}
+              {[...new Set(["SGD", "USD", ...data.ledgers.map(ledger => ledger.currency)])].map(c => <Button key={c} variant="ghost" size="sm" aria-pressed={currency === c} onClick={() => setCurrency(c)} className={cn("h-7 rounded-full px-3 text-xs", currency === c ? "bg-card text-foreground shadow-soft hover:bg-card" : "text-muted-foreground")}>{c}</Button>)}
             </div>
           </div>
           <div className="my-7 grid grid-cols-[minmax(0,1fr)_180px] items-center gap-6">

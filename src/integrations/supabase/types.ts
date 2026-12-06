@@ -671,6 +671,28 @@ export type Database = {
           },
         ]
       }
+      payment_simulations: {
+        Row: {
+          access_hash: string
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          access_hash: string
+          created_at?: string
+          id: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          access_hash?: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       refund_orders: {
         Row: {
           completed_at: string | null
@@ -834,6 +856,15 @@ export type Database = {
         Returns: boolean
       }
       confirm_payouts: { Args: Record<PropertyKey, never>; Returns: number }
+      create_payment_simulation: {
+        Args: {
+          p_access_hash: string
+          p_draft: Json
+          p_id: string
+          p_rows: Json
+        }
+        Returns: Json
+      }
       create_refund: {
         Args: {
           p_amount: number

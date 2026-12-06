@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { Download, Info, Search } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
-import { merchantDashboardQuery, merchantRefundsQuery, CURRENT_MERCHANT_CODE } from "@/lib/merchant-queries";
+import { useMerchantDashboardOptions, useMerchantRefundsOptions } from "@/lib/merchant-queries";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { toCsv } from "@/lib/split";
 import { cn } from "@/lib/utils";
@@ -46,8 +46,8 @@ function downloadRefundsCsv(rows: Refund[]) {
 
 export function RefundsPage() {
   const { t } = useI18n();
-  const { data: refunds } = useSuspenseQuery(merchantRefundsQuery(CURRENT_MERCHANT_CODE));
-  const { data: dash } = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const { data: refunds } = useSuspenseQuery(useMerchantRefundsOptions());
+  const { data: dash } = useSuspenseQuery(useMerchantDashboardOptions());
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const [q, setQ] = useState(search.q ?? "");

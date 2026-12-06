@@ -1,7 +1,8 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CHANNELS, colorOf, dayKey } from "./channel-colors";
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
-import { agentOverviewQuery } from "@/lib/merchant-queries";
+import { useAgentOverviewOptions } from "@/lib/merchant-queries";
 import { useI18n } from "@/lib/i18n";
 import { BentoCard } from "./Card";
 import { ChartDetailBar, useChartFocus } from "./ChartDetail";
@@ -23,9 +24,11 @@ const L = {
 export function AgentBoard() {
   const { lang } = useI18n();
   const c = L[lang];
-  const { data } = useSuspenseQuery({ ...agentOverviewQuery(), refetchInterval: 15000 });
+  const { data } = useSuspenseQuery({ ...useAgentOverviewOptions(), refetchInterval: 15000 });
+  const { active } = useSimulation();
+  const currency = active ? data.orders[0]?.tx_currency ?? "SGD" : "SGD";
   const refunded = new Set(data.refundedOrderIds);
-  const orders = data.orders.filter((o) => o.tx_currency === "SGD" && !refunded.has(o.id));
+  const orders = data.orders.filter((o) => o.tx_currency === currency && !refunded.has(o.id));
   const now = new Date();
   const today = dayKey(now);
   const monthPrefix = today.slice(0, 7);
@@ -75,15 +78,15 @@ export function AgentBoard() {
   const chDay = chIdx != null ? channelDays[chIdx] : undefined;
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-      {kpis.map((s) => <BentoCard key={s.k} title={s.k}><Money value={s.v} currency="SGD" size="md" /></BentoCard>)}
+      {kpis.map((s) => <BentoCard key={s.k} title={s.k}><Money value={s.v} currency={currency} size="md" /></BentoCard>)}
       <BentoCard title={c.orders}><p className="text-xl font-bold tabular-nums text-foreground">{orders.length.toLocaleString("en-US")} <span className="text-sm font-medium text-muted-foreground">{c.count}</span></p></BentoCard>
 
       <section className="rounded-2xl bg-card p-6 shadow-soft md:col-span-2">
         <p className="text-sm text-muted-foreground">{c.profit}</p>
-        <div className="mt-2"><Money value={feeProfit + fxProfit} currency="SGD" size="lg" /></div>
+        <div className="mt-2"><Money value={feeProfit + fxProfit} currency={currency} size="lg" /></div>
         <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-          <div><p className="text-muted-foreground">{c.feeProfit}</p><Money value={feeProfit} currency="SGD" size="sm" /></div>
-          <div><p className="text-muted-foreground">{c.fxProfit}</p><Money value={fxProfit} currency="SGD" size="sm" /></div>
+          <div><p className="text-muted-foreground">{c.feeProfit}</p><Money value={feeProfit} currency={currency} size="sm" /></div>
+          <div><p className="text-muted-foreground">{c.fxProfit}</p><Money value={fxProfit} currency={currency} size="sm" /></div>
         </div>
       </section>
       <BentoCard title={c.merchants} className="md:col-span-2">
@@ -95,7 +98,7 @@ export function AgentBoard() {
       </BentoCard>
 
       <BentoCard title={c.trend} className="md:col-span-4" action={<div className="flex gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />{c.gmv}</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-success" />{c.earn}</span></div>}>
-        <ChartDetailBar hint={hint} label={trendDay?.label} items={trendDay ? [{ name: c.gmv, color: "var(--primary)", value: Number(trendDay.gmv), unit: "SGD" }, { name: c.earn, color: "var(--success)", value: Number(trendDay.earn), unit: "SGD" }] : []} />
+        <ChartDetailBar hint={hint} label={trendDay?.label} items={trendDay ? [{ name: c.gmv, color: "var(--primary)", value: Number(trendDay.gmv), unit: currency }, { name: c.earn, color: "var(--success)", value: Number(trendDay.earn), unit: currency }] : []} />
         <div className="h-56 w-full" role="img" aria-label={c.trend}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={days} {...trendFocus} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>
@@ -103,8 +106,8 @@ export function AgentBoard() {
               <YAxis yAxisId="volume" axisLine={false} tickLine={false} width={52} tick={{ fill: "var(--subtle-foreground)", fontSize: 10 }} />
               <YAxis yAxisId="profit" orientation="right" axisLine={false} tickLine={false} width={42} tick={{ fill: "var(--success)", fontSize: 10 }} />
               <Tooltip content={() => null} cursor={{ stroke: "var(--border)" }} />
-              <Line yAxisId="volume" name={`${c.gmv} (SGD)`} type="monotone" dataKey="gmv" stroke="var(--primary)" strokeWidth={2} dot={false} isAnimationActive={false} />
-              <Line yAxisId="profit" name={`${c.earn} (SGD)`} type="monotone" dataKey="earn" stroke="var(--success)" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line yAxisId="volume" name={`${c.gmv} (${currency})`} type="monotone" dataKey="gmv" stroke="var(--primary)" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line yAxisId="profit" name={`${c.earn} (${currency})`} type="monotone" dataKey="earn" stroke="var(--success)" strokeWidth={2} dot={false} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -112,7 +115,7 @@ export function AgentBoard() {
 
       <BentoCard title={c.chTrend} className="md:col-span-4" action={<div className="flex flex-wrap justify-end gap-3 text-xs text-muted-foreground">{channelCodes.map((ch) => <span key={ch} className="flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: colorOf(ch) }} />{ch}</span>)}</div>}>
         <p className="-mt-1 mb-2 text-xs text-subtle-foreground">{c.basis}</p>
-        <ChartDetailBar hint={hint} label={chDay?.["label"] as string | undefined} items={chDay ? channelCodes.map((ch) => ({ name: ch, color: colorOf(ch), value: Number((chDay as Record<string, unknown>)[ch] ?? 0), unit: "SGD" })) : []} />
+        <ChartDetailBar hint={hint} label={chDay?.["label"] as string | undefined} items={chDay ? channelCodes.map((ch) => ({ name: ch, color: colorOf(ch), value: Number((chDay as Record<string, unknown>)[ch] ?? 0), unit: currency })) : []} />
         <div className="h-64 w-full" role="img" aria-label={c.chTrend}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={channelDays} {...chFocus} margin={{ top: 15, right: 10, left: 10, bottom: 0 }}>

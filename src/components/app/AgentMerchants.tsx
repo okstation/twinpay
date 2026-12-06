@@ -1,10 +1,11 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useEffect, useMemo, useState } from "react";
 import { getRouteApi } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronDown, History, Loader2, SlidersHorizontal, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { agentOverviewQuery } from "@/lib/merchant-queries";
+import { useAgentOverviewOptions, useMerchantDashboardOptions } from "@/lib/merchant-queries";
 import { paymentFees, profitProjection } from "@/lib/split";
 import { useI18n } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -46,10 +47,12 @@ function useInvalidate() {
 }
 
 export function AgentMerchants() {
+  const { active } = useSimulation();
+  const simulationMerchant = useSuspenseQuery(useMerchantDashboardOptions());
   const { t, lang } = useI18n();
   const navigate = getRouteApi("/").useNavigate();
   const account = useAccountAccess();
-  const { data } = useSuspenseQuery(agentOverviewQuery());
+  const { data } = useSuspenseQuery(useAgentOverviewOptions());
   const invalidate = useInvalidate();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<EditingMerchant | null>(null);
@@ -58,10 +61,11 @@ export function AgentMerchants() {
   const privateQuery = useQuery({ queryKey: ["private-applications", session?.user.id], queryFn: () => getRegisteredMerchants(), enabled: !!session && account.data?.isPlatformAdmin === true });
   const demoApplications = useQuery({ queryKey: DEVELOPMENT_APPLICATIONS_KEY, queryFn: () => [] as DevelopmentApplication[], staleTime: Infinity });
   const privateData = session && account.data?.isPlatformAdmin ? privateQuery.data : undefined;
-  const merchants = [...(demoApplications.data ?? []), ...(privateData?.merchants ?? []), ...data.merchants];
+  const merchants = active ? data.merchants : [...(demoApplications.data ?? []), ...(privateData?.merchants ?? []), ...data.merchants];
   const fees = useMemo(() => [...data.fees, ...(privateData?.fees ?? []).filter(f => !data.fees.some(existing => existing.id === f.id))], [data.fees, privateData?.fees]);
   const approve = useMutation({
     mutationFn: async (id: string) => {
+      if (active) throw new Error("模拟商户不需真实审核");
       if (DEVELOPMENT_MODE && demoApplications.data?.some(row => row.id === id)) {
         qc.setQueryData<DevelopmentApplication[]>(DEVELOPMENT_APPLICATIONS_KEY, rows => rows?.map(row => row.id === id ? { ...row, kyc_status: "APPROVED" } : row) ?? []);
         return "DEMO";
@@ -79,7 +83,7 @@ export function AgentMerchants() {
       <BentoCard>
         <ul className="divide-y divide-border">
           {merchants.map(m => {
-            const application = demoApplications.data?.find(row => row.id === m.id) ?? privateData?.merchants.find(row => row.id === m.id);
+            const application = active ? simulationMerchant.data.merchant : demoApplications.data?.find(row => row.id === m.id) ?? privateData?.merchants.find(row => row.id === m.id);
             const isPrivate = !!application;
             const allowed = DEVELOPMENT_MODE || !isPrivate || !!privateData?.canReview;
             return <li key={m.id}>
@@ -98,7 +102,7 @@ export function AgentMerchants() {
             </li>;
           })}
         </ul>
-        <FeeDrawer merchant={editing} fees={fees} canEdit={!editing?.isPrivate || !!privateData?.canReview} onClose={() => setEditing(null)} />
+        <FeeDrawer merchant={editing} fees={fees} canEdit={!active && (!editing?.isPrivate || !!privateData?.canReview)} onClose={() => setEditing(null)} />
       </BentoCard>
       {!DEVELOPMENT_MODE && !session && <RegistrationAccess />}
       {session && privateQuery.isError && <Button variant="outline" onClick={() => void privateQuery.refetch()}>{t("loadFailed")} · {t("retry")}</Button>}
@@ -159,6 +163,7 @@ function RateField({ id, label, value, onChange, unit = "%", prefix, integerOnly
 
 function FeeDrawer({ merchant, fees, canEdit, onClose }: { merchant: EditingMerchant | null; fees: Fee[]; canEdit: boolean; onClose: () => void }) {
   const { t } = useI18n();
+  const { active } = useSimulation();
   const invalidate = useInvalidate();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [rates, setRates] = useState<Record<string, Pricing>>({});
@@ -220,7 +225,7 @@ function FeeDrawer({ merchant, fees, canEdit, onClose }: { merchant: EditingMerc
     >
         <div className="space-y-4">
           <Button size="sm" variant="ghost" className="mt-2 w-fit" onClick={() => setHistoryOpen(v => !v)} aria-expanded={historyOpen} aria-controls="merchant-fee-history"><History />{t("feeHistory")}<ChevronDown className={cn(historyOpen && "rotate-180")} /></Button>
-          {historyOpen && merchant && <div id="merchant-fee-history"><FeeChangeLog merchantId={merchant.id} isPrivate={merchant.isPrivate} /></div>}
+          {historyOpen && merchant && !active && <div id="merchant-fee-history"><FeeChangeLog merchantId={merchant.id} isPrivate={merchant.isPrivate} /></div>}
           <fieldset disabled={!canEdit} className="space-y-4 disabled:opacity-60">
           <div role="group" aria-label="Channel" className="flex flex-wrap gap-1.5">
             {CHANNELS.map((c) => (

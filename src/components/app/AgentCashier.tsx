@@ -1,3 +1,4 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CreditCard, QrCode, RotateCcw } from "lucide-react";
@@ -21,6 +22,7 @@ const copy = {
 const newOrderNo = () => `CO${Date.now().toString().slice(-10)}`;
 
 export function AgentCashier() {
+  const { active } = useSimulation();
   const { lang } = useI18n();
   const c = copy[lang];
   const qc = useQueryClient();
@@ -33,6 +35,7 @@ export function AgentCashier() {
 
   const pay = useMutation({
     mutationFn: async () => {
+      if (active) throw new Error("请退出独立模拟商户后使用原演示收银台");
       const { data, error } = await supabase.rpc("simulate_payment", { p_merchant_code: MERCHANT.code, p_amount: value, p_channel: channel, p_currency: "SGD" });
       if (error) throw error;
       return data;
@@ -116,7 +119,7 @@ export function AgentCashier() {
                   <p className="text-xs text-muted-foreground">{channel} · {c.scan}</p>
                 </div>
               )}
-              <Button type="button" className="w-full rounded-full" disabled={!valid || !orderNo || pay.isPending} onClick={() => pay.mutate()}>{pay.isPending ? c.paying : c.simulate}</Button>
+              <Button type="button" className="w-full rounded-full" disabled={!!active || !valid || !orderNo || pay.isPending} onClick={() => pay.mutate()}>{pay.isPending ? c.paying : c.simulate}</Button>
             </div>
           )}
         </div>

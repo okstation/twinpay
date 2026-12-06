@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { CheckCircle2, Eye, Loader2, RotateCcw, Zap } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getRouteApi } from "@tanstack/react-router";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { createPaymentSimulation } from "@/lib/payment-simulations.functions";
+import { useSimulation } from "@/lib/simulation-context";
+import type { SimulationAccess } from "@/lib/simulation-access";
+import { FloatingPanel } from "./FloatingPanel";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { previewSimulation, singaporeDate, SIMULATION_CHANNELS, simulationDraftSchema, type SimulationDraft, type SimulationPreviewOrder } from "@/lib/simulation-batch";
+
+const money = (amount: number) => amount.toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const time = (value: string) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Singapore", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value));
+const selectClass = "h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring";
+
+export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  merchant: { merchant_name: string; merchant_code: string; uen_number: string | null; contact_phone: string };
+}) {
+  const [draft, setDraft] = useState<SimulationDraft>(() => ({
+    merchantName: "", merchantCode: `SIM${Date.now().toString().slice(-8)}`, uen: "",
+    contactName: "", phone: "+65 ", email: "", bankName: "DBS", accountName: "",
+    accountNo: "", swift: "DBSSSGSG", currency: "SGD", amountMode: "fixed", amountMin: 500, amountMax: 500,
+    count: 30, from: singaporeDate(new Date(Date.now() - 13 * 86400000)), to: singaporeDate(new Date()), channels: [...SIMULATION_CHANNELS],
+  }));
+  const { remember } = useSimulation();
+  const qc = useQueryClient();
+  const navigate = getRouteApi("/").useNavigate();
+  const create = useServerFn(createPaymentSimulation);
+  const [batch, setBatch] = useState<{ access: SimulationAccess; seed: number; previewAt: string } | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const generate = useMutation({ mutationFn: async () => {
+    if (!batch) throw new Error("请先预览收款");
+    return create({ data: { ...batch, draft } });
+  }, onSuccess: data => {
+    if (!batch) return;
+    qc.setQueryData(["merchant-dashboard", batch.access.id], data);
+    remember({ ...batch.access, name: data.merchant.merchant_name, code: data.merchant.merchant_code });
+    setConfirming(false);
+  }, onError: cause => { setError(cause instanceof Error ? cause.message : "生成未完成，请重试"); setConfirming(false); } });
+  const [rows, setRows] = useState<SimulationPreviewOrder[]>([]);
+  const [error, setError] = useState("");
+  const change = <K extends keyof SimulationDraft>(key: K, value: SimulationDraft[K]) => {
+    setDraft(previous => ({ ...previous, [key]: value })); setRows([]); setError(""); setBatch(null); generate.reset();
+  };
+  const textField = (key: "merchantName" | "merchantCode" | "uen" | "contactName" | "phone" | "email" | "bankName" | "accountName" | "accountNo" | "swift", label: string) => (
+    <div className="min-w-0 space-y-2"><Label htmlFor={`simulation-${key}`}>{label}</Label><Input id={`simulation-${key}`} value={draft[key]} type={key === "email" ? "email" : "text"} autoComplete="off" onChange={event => change(key, event.target.value)} /></div>
+  );
+  const preview = () => {
+    const parsed = simulationDraftSchema.safeParse(draft);
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message === "日期范围不正确" ? "结束日期不能早于开始日期" : "请填写完整资料，并检查金额、笔数和支付方式"); return; }
+    try {
+      const now = new Date(); const seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
+      setRows(previewSimulation(parsed.data, seed, now)); setBatch({ seed, previewAt: now.toISOString(), access: { id: crypto.randomUUID(), token } }); setError("");
+    }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "暂时无法预览"); }
+  };
+  return <FloatingPanel open={open} onOpenChange={onOpenChange} title="模拟收款录入" subtitle="TwinPay · 模拟数据" className="md:w-[min(48rem,calc(100vw-3rem))]">
+    {generate.isSuccess ? <div className="space-y-5 py-3">
+      <CheckCircle2 className="size-10 text-success" /><h2 className="text-lg font-semibold">模拟商户收款已生成</h2>
+      <dl className="grid grid-cols-2 gap-4 text-sm"><div><dt className="text-muted-foreground">商户</dt><dd className="mt-1 break-words font-medium">{generate.data.merchant.merchant_name}</dd></div><div><dt className="text-muted-foreground">收款笔数</dt><dd className="mt-1 tabular-nums">{generate.data.orders.length} 笔</dd></div><div><dt className="text-muted-foreground">收款总额</dt><dd className="mt-1 tabular-nums">{money(generate.data.orders.reduce((sum, order) => sum + order.tx_amount, 0))} {draft.currency}</dd></div><div><dt className="text-muted-foreground">待结算净额</dt><dd className="mt-1 tabular-nums text-success">{money(generate.data.ledgers.find(ledger => ledger.currency === draft.currency)?.pending_balance ?? 0)} {draft.currency}</dd></div></dl>
+      <div className="flex flex-wrap gap-3"><Button className="rounded-full" onClick={() => { onOpenChange(false); void navigate({ search: { demo: true, page: "transactions" } }); }}>查看商户收款</Button><Button variant="outline" className="rounded-full" onClick={() => { generate.reset(); setRows([]); setBatch(null); change("merchantCode", `SIM${Date.now().toString().slice(-8)}`); }}>再建一个商户</Button></div>
+    </div> : <form className="space-y-6" onSubmit={event => { event.preventDefault(); preview(); }}>
+      <p className="text-xs text-muted-foreground">独立模拟商户 · 不影响 {merchant.merchant_name} 的现有资料或余额</p>
+      <section className="space-y-4" aria-labelledby="simulation-merchant-heading">
+        <h2 id="simulation-merchant-heading" className="border-b border-border pb-2 text-sm font-semibold">商户基础信息</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {textField("merchantName", "公司名称")}{textField("merchantCode", "商户编号")}
+          {textField("uen", "UEN / 注册编号")}{textField("contactName", "联系人")}
+          {textField("phone", "联系手机")}{textField("email", "联系邮箱")}
+        </div>
+      </section>
+      <section className="space-y-4" aria-labelledby="simulation-bank-heading">
+        <h2 id="simulation-bank-heading" className="border-b border-border pb-2 text-sm font-semibold">商户结算账户</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {textField("bankName", "结算银行")}{textField("accountName", "账户名称")}
+          {textField("accountNo", "结算账号")}{textField("swift", "SWIFT（可选）")}
+        </div>
+      </section>
+      <section className="space-y-4" aria-labelledby="simulation-payment-heading">
+        <h2 id="simulation-payment-heading" className="border-b border-border pb-2 text-sm font-semibold">收款参数</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="simulation-currency">收款币种</Label><select id="simulation-currency" className={selectClass} value={draft.currency} onChange={event => { const value = event.target.value; if (value === "SGD" || value === "USD" || value === "CNY" || value === "HKD") change("currency", value); }}>{["SGD", "USD", "CNY", "HKD"].map(currency => <option key={currency}>{currency}</option>)}</select></div>
+          <div className="space-y-2"><Label htmlFor="simulation-count">收款笔数</Label><Input id="simulation-count" inputMode="numeric" value={Number.isNaN(draft.count) ? "" : draft.count} onChange={event => change("count", event.target.value === "" ? NaN : Number(event.target.value))} /></div>
+          <div className="space-y-2"><Label htmlFor="simulation-from">开始日期（新加坡时间）</Label><Input id="simulation-from" type="date" value={draft.from} max={singaporeDate(new Date())} onChange={event => change("from", event.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor="simulation-to">结束日期（新加坡时间）</Label><Input id="simulation-to" type="date" value={draft.to} max={singaporeDate(new Date())} min={draft.from} onChange={event => change("to", event.target.value)} /></div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="金额模式"><Button type="button" size="sm" variant={draft.amountMode === "fixed" ? "default" : "outline"} className="rounded-full" aria-pressed={draft.amountMode === "fixed"} onClick={() => change("amountMode", "fixed")}>固定金额</Button><Button type="button" size="sm" variant={draft.amountMode === "range" ? "default" : "outline"} className="rounded-full" aria-pressed={draft.amountMode === "range"} onClick={() => change("amountMode", "range")}>金额区间</Button></div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="simulation-amount-min">{draft.amountMode === "fixed" ? "每笔收款金额" : "最低收款金额"}（{draft.currency}）</Label><Input id="simulation-amount-min" inputMode="decimal" value={Number.isNaN(draft.amountMin) ? "" : draft.amountMin} onChange={event => change("amountMin", event.target.value === "" ? NaN : Number(event.target.value))} /></div>
+          {draft.amountMode === "range" && <div className="space-y-2"><Label htmlFor="simulation-amount-max">最高收款金额（{draft.currency}）</Label><Input id="simulation-amount-max" inputMode="decimal" value={Number.isNaN(draft.amountMax) ? "" : draft.amountMax} onChange={event => change("amountMax", event.target.value === "" ? NaN : Number(event.target.value))} /></div>}
+        </div>
+        <fieldset className="space-y-3"><legend className="mb-3 text-sm font-medium">支付方式</legend><div className="grid gap-3 sm:grid-cols-3">{SIMULATION_CHANNELS.map(channel => <Label key={channel} className="flex cursor-pointer items-center gap-2 text-sm font-normal"><Checkbox checked={draft.channels.includes(channel)} onCheckedChange={checked => change("channels", checked === true ? [...draft.channels, channel] : draft.channels.filter(value => value !== channel))} />{channel}</Label>)}</div></fieldset>
+      </section>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {rows.length > 0 && <section className="space-y-3" aria-labelledby="simulation-preview-heading">
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="simulation-preview-heading" className="text-sm font-semibold">收款预览 · {rows.length} 笔</h2><p className="text-base font-semibold tabular-nums text-primary">{money(rows.reduce((sum, row) => sum + row.amount, 0))} <span className="text-xs font-normal">{draft.currency}</span></p></div>
+        <div className="overflow-x-auto rounded-lg border border-border"><table className="w-full min-w-[390px] text-left text-xs"><thead className="bg-muted text-muted-foreground"><tr><th className="px-3 py-2 font-medium">收款时间</th><th className="px-3 py-2 font-medium">支付方式</th><th className="px-3 py-2 text-right font-medium">收款金额</th></tr></thead><tbody>{rows.slice(0, 10).map(row => <tr key={row.sequence} className="border-t border-border"><td className="whitespace-nowrap px-3 py-2 tabular-nums">{time(row.createdAt)}</td><td className="px-3 py-2">{row.channel}</td><td className="px-3 py-2 text-right tabular-nums">{money(row.amount)} {row.currency}</td></tr>)}</tbody></table></div>
+        <p className="text-xs text-muted-foreground">预览 {Math.min(10, rows.length)} / {rows.length} 笔 · 尚未生成收款记录</p>
+      </section>}
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <Button type="submit" variant="outline" className="rounded-full">{rows.length ? <RotateCcw className="size-4" /> : <Eye className="size-4" />}{rows.length ? "重新预览" : "预览收款"}</Button>
+        <Button type="button" className="rounded-full" disabled={!batch || !rows.length || generate.isPending} onClick={() => setConfirming(true)}><Zap className="size-4" />生成收款</Button>
+      </div>
+    </form>}
+    <Dialog open={confirming} onOpenChange={value => { if (!generate.isPending) setConfirming(value); }}><DialogContent><DialogHeader><DialogTitle>确认生成模拟收款</DialogTitle><DialogDescription>独立模拟数据，不触发真实收款、上游报送或银行出款。</DialogDescription></DialogHeader><div className="space-y-3 text-sm"><p className="break-words font-medium">{draft.merchantName} · {draft.merchantCode}</p><p className="tabular-nums">{draft.from} — {draft.to} · {rows.length} 笔</p><p className="font-semibold tabular-nums text-primary">{money(rows.reduce((sum, row) => sum + row.amount, 0))} {draft.currency}</p><p className="text-xs text-muted-foreground">手续费沿用当前演示通道费率，净额进入该模拟商户的待结算余额。</p></div><DialogFooter><Button variant="outline" disabled={generate.isPending} onClick={() => setConfirming(false)}>取消</Button><Button disabled={generate.isPending} onClick={() => generate.mutate()}>{generate.isPending && <Loader2 className="size-4 animate-spin" />}确认生成</Button></DialogFooter></DialogContent></Dialog>
+  </FloatingPanel>;
+}

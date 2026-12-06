@@ -1,3 +1,4 @@
+import { useSimulation } from "@/lib/simulation-context";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Users, ShieldCheck, LockKeyhole, Plus, Settings2, Loader2, Building2, Check } from "lucide-react";
@@ -17,7 +18,7 @@ import { MerchantInformation } from "./MerchantInformation";
 import { RegistrationAccess } from "./RegistrationAccess";
 import type { Database } from "@/integrations/supabase/types";
 import { DEVELOPMENT_MODE, DEVELOPMENT_APPLICATIONS_KEY, type DevelopmentApplication } from "@/lib/development-mode";
-import { CURRENT_MERCHANT_CODE, merchantDashboardQuery } from "@/lib/merchant-queries";
+import { useMerchantDashboardOptions } from "@/lib/merchant-queries";
 
 type Member = Database["public"]["Tables"]["account_members"]["Row"];
 type Draft = { email: string; displayName: string; permissions: string[]; active: boolean };
@@ -30,11 +31,13 @@ export function AccountAccessNotice({ retry }: { retry?: () => void }) {
 }
 
 export function AccountInformation() {
+  const { active } = useSimulation();
   const access = useAccountAccess();
   const { lang } = useI18n();
   const c = accountCopy[lang];
-  const demo = useSuspenseQuery(merchantDashboardQuery(CURRENT_MERCHANT_CODE));
+  const demo = useSuspenseQuery(useMerchantDashboardOptions());
   const applications = useQuery({ queryKey: DEVELOPMENT_APPLICATIONS_KEY, queryFn: () => [] as DevelopmentApplication[], staleTime: Infinity });
+  if (active) return <MerchantInformation merchantId={demo.data.merchant.id} application={demo.data.merchant} />;
   if (DEVELOPMENT_MODE) return <div className="space-y-8">{demo.data && <MerchantInformation merchantId={demo.data.merchant.id} application={demo.data.merchant} />}{applications.data?.map(m => <MerchantInformation key={m.id} merchantId={m.id} application={m} />)}</div>;
   if (!access.data?.owners.length) return <AccountAccessNotice />;
   return <div className="space-y-8">{access.data.owners.map(m => <section key={m.id}>
