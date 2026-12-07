@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { GLOBAL_REGIONS, GLOBAL_COUNTRIES, GLOBAL_CURRENCIES, CHANNEL_GROUPS, getCountry, eligibleChannels, presetCounts, presetPricing, simulationFees, sampleChannelPricing, currencyDecimals, type GlobalCurrency } from "@/lib/global-regions";
-import { activeSimulationDraft, previewSimulation, singaporeDate, simulationDraftSchema, type SimulationDraft, type SimulationPreviewOrder } from "@/lib/simulation-batch";
+import { activeSimulationDraft, previewSimulation, singaporeDate, simulationDraftErrorMessage, simulationDraftSchema, type SimulationDraft, type SimulationPreviewOrder } from "@/lib/simulation-batch";
 
 const money = (amount: number, currency = "SGD") => amount.toLocaleString("en-SG", { minimumFractionDigits: currencyDecimals(currency), maximumFractionDigits: currencyDecimals(currency) });
 const time = (value: string) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Singapore", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value));
@@ -46,7 +46,9 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
   const [confirming, setConfirming] = useState(false);
   const generate = useMutation({ mutationFn: async () => {
     if (!batch) throw new Error("请先预览收款");
-    return create({ data: { ...batch, draft: simulationDraftSchema.parse(activeDraft), ...(target ? { target: { id: target.id, token: target.token } } : {}) } });
+    const parsed = simulationDraftSchema.safeParse(activeDraft);
+    if (!parsed.success) throw new Error(simulationDraftErrorMessage(parsed.error));
+    return create({ data: { ...batch, draft: parsed.data, ...(target ? { target: { id: target.id, token: target.token } } : {}) } });
   }, onSuccess: data => {
     if (!batch) return;
     const access = target ?? batch.access;
@@ -58,13 +60,14 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
   }, onError: cause => { setError(cause instanceof Error ? cause.message : "生成未完成，请重试"); setConfirming(false); } });
   const [rows, setRows] = useState<SimulationPreviewOrder[]>([]);
   const [error, setError] = useState("");
+  const [invalidFields, setInvalidFields] = useState<Set<string>>(new Set());
   const change = <K extends keyof SimulationDraft>(key: K, value: SimulationDraft[K]) => {
-    setDraft(previous => ({ ...previous, [key]: value })); setRows([]); setError(""); setBatch(null); generate.reset();
+    setDraft(previous => ({ ...previous, [key]: value })); setRows([]); setError(""); setInvalidFields(new Set()); setBatch(null); generate.reset();
   };
-  const resetDraft = () => { setDraft(freshDraft()); setDisabledGroups([]); setTarget(null); setRows([]); setBatch(null); setError(""); generate.reset(); };
+  const resetDraft = () => { setDraft(freshDraft()); setDisabledGroups([]); setTarget(null); setRows([]); setBatch(null); setError(""); setInvalidFields(new Set()); generate.reset(); };
   const toggleGroup = (group: typeof CHANNEL_GROUPS[number], enabled: boolean) => {
     setDisabledGroups(previous => enabled ? previous.filter(item => item !== group) : [...previous, group]);
-    setRows([]); setBatch(null); setError(""); generate.reset();
+    setRows([]); setBatch(null); setError(""); setInvalidFields(new Set()); generate.reset();
   };
   const selectMerchant = async (id: string) => {
     if (id === "new") { resetDraft(); return; }
@@ -80,7 +83,7 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
       const latest = data.orders[0] as (typeof data.orders[number] & { country_code?: string }) | undefined;
       const savedCountry = getCountry(latest?.country_code ?? "SG");
       if (savedCountry) { const counts = presetCounts(savedCountry.code, savedCountry.currency, "ALL"); setDraft(previous => ({ ...previous, country: savedCountry.code, currency: savedCountry.currency, channelPricing: presetPricing(savedCountry.code, savedCountry.currency, "ALL"), channelCounts: counts, channels: Object.keys(counts), count: Object.keys(counts).length })); }
-      setDisabledGroups([]); setTarget(saved); setRows([]); setBatch(null); generate.reset();
+      setDisabledGroups([]); setTarget(saved); setRows([]); setBatch(null); setInvalidFields(new Set()); generate.reset();
     } catch { setError("无法读取该商户，请重新选择"); }
     finally { setLoadingMerchant(false); }
   };
@@ -89,17 +92,18 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
   const setMarket = (code: string, currency: GlobalCurrency, mode: "ALL" | "ONLINE" | "POS") => {
     const counts = presetCounts(code, currency, mode);
     setDraft(previous => ({ ...previous, country: code, currency, paymentMode: mode, channelPricing: Object.fromEntries(Object.entries(presetPricing(code, currency, mode)).map(([key, value]) => [key, previous.country === code && previous.currency === currency ? previous.channelPricing?.[key] ?? value : value])), channelCounts: counts, channels: Object.keys(counts), count: Object.values(counts).reduce((sum, n) => sum + n, 0) }));
-    setRows([]); setBatch(null); setError(""); generate.reset();
+    setRows([]); setBatch(null); setError(""); setInvalidFields(new Set()); generate.reset();
   };
   const changeChannelCount = (channel: string, value: number) => {
     const counts = { ...draft.channelCounts, [channel]: value };
     const count = Object.values(counts).reduce((sum, value) => sum + value, 0);
     setDraft(previous => ({ ...previous, channelCounts: counts, count, channels: Object.keys(counts).filter(key => (counts[key] ?? 0) > 0) }));
-    setRows([]); setBatch(null); setError(""); generate.reset();
+    setRows([]); setBatch(null); setError(""); setInvalidFields(new Set()); generate.reset();
   };
   const textField = (key: "merchantName" | "merchantCode" | "uen" | "contactName" | "phone" | "email" | "bankName" | "accountName" | "accountNo" | "swift", label: string) => (
-    <div className="min-w-0 space-y-2"><Label htmlFor={`simulation-${key}`}>{label}</Label><Input id={`simulation-${key}`} value={draft[key]} disabled={!!target || loadingMerchant} type={key === "email" ? "email" : "text"} autoComplete="off" onChange={event => change(key, event.target.value)} /></div>
+    <div className="min-w-0 space-y-2"><Label htmlFor={`simulation-${key}`}>{label}</Label><Input id={`simulation-${key}`} value={draft[key]} disabled={loadingMerchant || (!!target && draft[key].trim().length > 0)} aria-invalid={invalidFields.has(key)} className={invalidFields.has(key) ? "border-destructive focus-visible:ring-destructive" : ""} type={key === "email" ? "email" : "text"} autoComplete="off" onChange={event => change(key, event.target.value)} /></div>
   );
+  const incompleteProfile = !!target && (["merchantName", "merchantCode", "uen", "contactName", "phone", "email", "bankName", "accountName", "accountNo"] as const).some(key => !draft[key].trim());
   const estimate = rows.reduce((result, row) => {
     const channel = available.find(item => item.key === row.channel);
     if (!channel) return result;
@@ -108,9 +112,16 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
     return { fees: result.fees + amounts.fee, net: result.net + amounts.net };
   }, { fees: 0, net: 0 });
   const preview = () => {
-    if (activeDraft.count === 0) { setError("请至少开启一个渠道分组并填写收款笔数"); return; }
+    if (activeDraft.count === 0) { setInvalidFields(new Set(["count"])); setError("请至少开启一个渠道分组并填写收款笔数"); return; }
     const parsed = simulationDraftSchema.safeParse(activeDraft);
-    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "请检查录入资料"); return; }
+    if (!parsed.success) {
+      const fields = new Set(parsed.error.issues.map(issue => String(issue.path[0] ?? "")).filter(Boolean));
+      setInvalidFields(fields); setError(simulationDraftErrorMessage(parsed.error));
+      const first = parsed.error.issues[0]?.path[0];
+      if (typeof first === "string") requestAnimationFrame(() => document.getElementById(`simulation-${first}`)?.focus());
+      return;
+    }
+    setInvalidFields(new Set());
     try {
       const now = new Date(); const seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
       const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -128,6 +139,7 @@ export function PaymentSimulationPanel({ open, onOpenChange, merchant }: {
       <fieldset disabled={loadingMerchant || generate.isPending} className="min-w-0 space-y-6">
       <div className="space-y-2"><Label htmlFor="simulation-merchant-select">录入商户</Label><select id="simulation-merchant-select" className={selectClass} value={target?.id ?? "new"} disabled={loadingMerchant || generate.isPending} onChange={event => void selectMerchant(event.target.value)}><option value="new">创建新商户</option>{simulations.map(item => <option key={item.id} value={item.id}>{item.name} · 追加收款与退款</option>)}</select></div>
       <p className="text-xs text-muted-foreground">独立模拟商户 · 不影响 {merchant.merchant_name} 的现有资料或余额</p>
+      {incompleteProfile && <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-foreground">该商户有部分必填资料缺失，请补全已开放的输入框后再预览；已有资料保持锁定。</p>}
       <section className="space-y-4" aria-labelledby="simulation-merchant-heading">
         <h2 id="simulation-merchant-heading" className="border-b border-border pb-2 text-sm font-semibold">商户基础信息</h2>
         <div className="grid gap-4 sm:grid-cols-2">

@@ -2,28 +2,51 @@ import { z } from "zod";
 import { GLOBAL_CURRENCIES, getCountry, eligibleChannels, currencyDecimals, type GlobalChannel } from "./global-regions";
 
 export const SIMULATION_CHANNELS = ["PayNow QR", "Alipay+", "WeChat Pay", "云闪付", "Visa / Mastercard"] as const;
+const simulationFieldLabels: Record<string, string> = {
+  merchantName: "公司名称", merchantCode: "商户编号", uen: "UEN / 注册编号", contactName: "联系人",
+  phone: "联系手机", email: "联系邮箱", bankName: "结算银行", accountName: "账户名称", accountNo: "结算账号",
+  swift: "SWIFT", currency: "收款币种", country: "收款国家", paymentMode: "收款方式", amountMode: "金额模式",
+  amountMin: "每笔收款金额", amountMax: "最高收款金额", count: "收款总笔数", from: "开始日期", to: "结束日期",
+  channels: "支付渠道", channelCounts: "支付渠道笔数", channelPricing: "支付渠道费率与手续费",
+  refundCount: "退款笔数", refundPercent: "每笔退款比例", refundReason: "退款原因",
+};
+
+/** Convert Zod's remaining low-level messages into an actionable Chinese field error. */
+export function simulationDraftErrorMessage(error: z.ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return "请检查录入资料";
+  const label = simulationFieldLabels[String(issue.path[0] ?? "")];
+  if (!/^(Invalid |Too small|Too big)/.test(issue.message)) return issue.message;
+  if (issue.code === "invalid_type" || issue.code === "invalid_format") return label ? `请正确填写${label}` : "请检查录入资料";
+  if (/^Too small: expected string/.test(issue.message) && label) return `请填写${label}`;
+  return label ? `请检查${label}` : "请检查录入资料";
+}
+
+const requiredText = (label: string, maximum: number) => z.string().trim()
+  .min(1, `请填写${label}`).max(maximum, `${label}不能超过 ${maximum} 个字符`);
+
 export const simulationDraftSchema = z.object({
-  merchantName: z.string().trim().min(1).max(160),
-  merchantCode: z.string().trim().min(1).max(30),
-  uen: z.string().trim().min(1).max(40),
-  contactName: z.string().trim().min(1).max(100),
-  phone: z.string().trim().min(1).max(40),
-  email: z.email().max(160),
-  bankName: z.string().trim().min(1).max(100),
-  accountName: z.string().trim().min(1).max(160),
-  accountNo: z.string().trim().min(1).max(60),
-  swift: z.string().trim().max(30),
+  merchantName: requiredText("公司名称", 160),
+  merchantCode: requiredText("商户编号", 30),
+  uen: requiredText("UEN / 注册编号", 40),
+  contactName: requiredText("联系人", 100),
+  phone: requiredText("联系手机", 40),
+  email: z.email("请输入有效的联系邮箱").max(160, "联系邮箱不能超过 160 个字符"),
+  bankName: requiredText("结算银行", 100),
+  accountName: requiredText("账户名称", 160),
+  accountNo: requiredText("结算账号", 60),
+  swift: z.string().trim().max(30, "SWIFT 不能超过 30 个字符"),
   currency: z.enum(GLOBAL_CURRENCIES),
   country: z.string().optional(),
   paymentMode: z.enum(["ALL", "ONLINE", "POS"]).optional(),
   amountMode: z.enum(["fixed", "range"]),
-  amountMin: z.number().finite().min(0.01).max(100000),
-  amountMax: z.number().finite().min(0.01).max(100000),
-  count: z.number().int().min(1).max(200),
+  amountMin: z.number().finite().min(0.01, "收款金额必须大于 0").max(100000, "收款金额不能超过 100000"),
+  amountMax: z.number().finite().min(0.01, "收款金额必须大于 0").max(100000, "收款金额不能超过 100000"),
+  count: z.number().int("收款总笔数须为整数").min(1, "请至少录入 1 笔收款").max(200, "每次最多生成 200 笔收款"),
   from: z.iso.date(),
   to: z.iso.date(),
-  channels: z.array(z.string().min(1).max(80)).min(1).max(100),
-  channelCounts: z.record(z.string(), z.number().int().min(0).max(200)).optional(),
+  channels: z.array(z.string().min(1).max(80)).min(1, "请至少开启一个支付渠道").max(100),
+  channelCounts: z.record(z.string(), z.number().int("渠道笔数须为整数").min(0, "渠道笔数不能小于 0").max(200, "单个渠道最多 200 笔")).optional(),
   channelPricing: z.record(z.string(), z.object({
     upstream: z.number().finite().min(0).max(1),
     merchant: z.number().finite().min(0).max(1),
@@ -31,9 +54,9 @@ export const simulationDraftSchema = z.object({
     fixed: z.number().finite().min(0).max(100000),
     fx: z.number().finite().min(0).max(1),
   })).optional(),
-  refundCount: z.number().int().min(0).max(200).default(0),
-  refundPercent: z.number().min(1).max(100).default(100),
-  refundReason: z.string().trim().min(1).max(200).default("订单取消"),
+  refundCount: z.number().int("退款笔数须为整数").min(0, "退款笔数不能小于 0").max(200, "退款笔数不能超过 200").default(0),
+  refundPercent: z.number().min(1, "退款比例不能低于 1%").max(100, "退款比例不能超过 100%").default(100),
+  refundReason: requiredText("退款原因", 200).default("订单取消"),
 }).superRefine((data, ctx) => {
   if (data.to < data.from) ctx.addIssue({ code: "custom", path: ["to"], message: "日期范围不正确" });
   if (data.amountMode === "range" && data.amountMax < data.amountMin) ctx.addIssue({ code: "custom", path: ["amountMax"], message: "最高金额不能低于最低金额" });
