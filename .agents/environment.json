@@ -1,0 +1,9 @@
+{
+  "install": "bun install --frozen-lockfile",
+  "terminals": [
+    {
+      "name": "TwinPay Dev",
+      "command": "bun run dev"
+    }
+  ]
+}
