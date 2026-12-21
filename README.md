@@ -30,8 +30,25 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+git clone https://github.com/okstation/twinpay.git
+cd twinpay
+./start-local.command
 ```
+
+macOS 用户也可以直接在访达中双击仓库根目录的 `start-local.command`（首次如遇系统拦截，右键选择“打开”一次即可）。脚本会自动：
+
+1. 在本地工作区干净时执行 `git pull --ff-only` 拉取最新代码；
+2. 检测 `node_modules` 与锁文件，按需运行 `bun install --frozen-lockfile`（无 Bun 时回退到 `npm install`）；
+3. 启动开发服务器并在就绪后自动打开 `http://localhost:8080`。
+
+常用环境变量开关：`TWINPAY_SKIP_PULL=1`（跳过自动拉取）、`TWINPAY_NO_OPEN=1`（不自动打开浏览器）、`PORT=8080`（默认打开的端口）。
+
+手动启动命令（请勿在 macOS 默认 `zsh` 中复制行内 `#` 注释）：
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+如需本地调试服务端演示数据接口（`src/lib/merchant-data.functions.ts`），请在本地 `.env` 中补充 `SUPABASE_SERVICE_ROLE_KEY`（切勿提交到仓库）。
+
